@@ -140,6 +140,7 @@ export const LinkLists: CollectionConfig = {
     admin: {
         useAsTitle: 'title',
         defaultColumns: ['title', 'slug', '_status'],
+        group: 'Налаштування сайту',
     },
     versions: {
         drafts: true,

@@ -6,6 +6,7 @@ import type {
     CourseDetailData,
     CourseForm,
     CourseLevel,
+    EditableCourse,
 } from '@/types/courses'
 
 /** Документ колекції courses (локальний тип — payload-types.ts у проєкті не генерується). */
@@ -17,6 +18,7 @@ interface Course {
     level: string
     forms?: string[] | null
     category: string
+    order?: number | null
     excerpt: string
     about: string
     whatYouLearn?: Array<{ item: string }> | null
@@ -107,4 +109,68 @@ export async function getPayloadRelatedCourses(
     const sameCategory = others.filter((c) => c.category === current.category)
     const rest = others.filter((c) => c.category !== current.category)
     return [...sameCategory, ...rest].slice(0, limit)
+}
+
+export function mapCourseDocToEditable(doc: Record<string, unknown>): EditableCourse {
+    const rawForms = Array.isArray(doc.forms)
+        ? (doc.forms.filter((f) => f === 'fulltime' || f === 'parttime') as CourseForm[])
+        : []
+    const forms: CourseForm[] = rawForms.length > 0 ? rawForms : ['fulltime']
+
+    const rawLevel = doc.level === 'bachelor' ? 'bachelor' : 'fmb'
+    const validCategories: CourseCategory[] = ['it', 'engineering', 'aviation', 'telecom', 'management']
+    const category = validCategories.includes(doc.category as CourseCategory)
+        ? (doc.category as CourseCategory)
+        : 'it'
+
+    const toStringList = (val: unknown): string[] => {
+        if (!Array.isArray(val)) return []
+        return val
+            .map((row) => {
+                if (typeof row === 'string') return row
+                if (row && typeof row === 'object' && 'item' in row) {
+                    return String((row as { item?: unknown }).item ?? '')
+                }
+                return ''
+            })
+            .filter((s) => s.length > 0)
+    }
+
+    const fundingObj =
+        doc.funding && typeof doc.funding === 'object'
+            ? (doc.funding as { budget?: boolean | null; contract?: boolean | null; note?: string | null })
+            : undefined
+
+    return {
+        id: Number(doc.id ?? 0),
+        slug: String(doc.slug ?? ''),
+        code: String(doc.code ?? ''),
+        title: String(doc.title ?? ''),
+        level: rawLevel,
+        forms,
+        category,
+        order: typeof doc.order === 'number' && Number.isFinite(doc.order) ? doc.order : 0,
+        excerpt: String(doc.excerpt ?? ''),
+        about: String(doc.about ?? ''),
+        whatYouLearn: toStringList(doc.whatYouLearn),
+        careers: toStringList(doc.careers),
+        duration: String(doc.duration ?? ''),
+        admission: String(doc.admission ?? ''),
+        funding: {
+            budget: Boolean(fundingObj?.budget ?? true),
+            contract: Boolean(fundingObj?.contract ?? true),
+            note: String(fundingObj?.note ?? ''),
+        },
+    }
+}
+
+export async function getPayloadEditableCourses(): Promise<EditableCourse[]> {
+    const payload = await getPayload({ config })
+    const res = await payload.find({
+        collection: 'courses',
+        sort: 'order',
+        limit: 200,
+        depth: 0,
+    })
+    return (res.docs as unknown as Record<string, unknown>[]).map(mapCourseDocToEditable)
 }

@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { PageTitle } from "@/components/common/PageTitle/PageTitle";
 import { EducationalProcessPage } from "@/components/Students/EducationalProcess";
 import { BackLink } from "@/components/common/BackLink/BackLink";
@@ -8,7 +9,9 @@ export const metadata = {
     "Графік освітнього процесу для студентів денної та заочної форми навчання Криворізького фахового коледжу НАУ",
 };
 
-export default function EducationalProcessPageRoute() {
+export default async function EducationalProcessPageRoute({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('students/educational-process', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gray-50 py-16 md:py-24 dark:bg-gray-900">
       <div className="container mx-auto space-y-8">

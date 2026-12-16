@@ -17,6 +17,7 @@ export const Documents: CollectionConfig = {
     admin: {
         useAsTitle: 'title',
         defaultColumns: ['title', 'category', 'publishedAt'],
+        group: 'Файли та документи',
     },
     fields: [
         {
@@ -84,6 +85,8 @@ export const Documents: CollectionConfig = {
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             'application/vnd.ms-excel',
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-powerpoint',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
         ],
     },
 }

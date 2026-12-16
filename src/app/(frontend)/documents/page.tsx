@@ -4,7 +4,7 @@ import { DocumentsList } from '@/components/documents/DocumentsList'
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-    title: 'Документи — Авіаційний коледж',
+    title: 'Документи — КРФКНУ"КАІ"',
 }
 
 export default async function DocumentsPage() {

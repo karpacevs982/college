@@ -1,29 +1,36 @@
 import Link from "next/link";
+import { DEFAULT_FOOTER, type FooterLinkItem } from "@/lib/footer-types";
 
-const resourses = [
-  { label: "Вступ", href: "/admitions" },
-  { label: "Оплата навчання", href: "/students/tuition-fees" },
-  { label: "Стипендії", href: "/students/social-scholarships" },
-  { label: "Розклад занять", href: "/students/schedule" },
-  { label: "Документи", href: "/documents" },
-];
-export const Resourses = () => {
+type ResoursesProps = {
+  title?: string;
+  items?: FooterLinkItem[];
+};
+
+export const Resourses = ({
+  title = DEFAULT_FOOTER.resourcesTitle,
+  items = DEFAULT_FOOTER.resources,
+}: ResoursesProps) => {
   return (
     <div>
       <h4 className="mb-4 text-sm font-semibold uppercase tracking-wider">
-        Ресурси
+        {title}
       </h4>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm lg:grid-cols-1">
-        {resourses.map((item) => (
-          <li key={item.href}>
-            <Link
-              href={item.href}
-              className="text-sm text-muted-foreground transition-colors duration-300 hover:text-blue-600"
-            >
-              {item.label}
-            </Link>
-          </li>
-        ))}
+        {items.map((item, idx) => {
+          const isExt = /^https?:\/\//.test(item.href);
+          return (
+            <li key={`${item.href}-${idx}`}>
+              <Link
+                href={item.href}
+                target={isExt ? "_blank" : undefined}
+                rel={isExt ? "noopener noreferrer" : undefined}
+                className="text-sm text-muted-foreground transition-colors duration-300 hover:text-blue-600"
+              >
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

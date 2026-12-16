@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 
 import { links as fallbackLinks } from './navigation'
+import { pageSlugToHref } from './page-slug'
 
 export type NavLink = { label: string; href: string }
 
@@ -19,7 +20,7 @@ type RawNavItem = {
 function resolveHref(item: RawNavItem): string | null {
     if (item.type === 'page') {
         const p = item.page
-        if (p && typeof p === 'object' && p.slug) return `/${p.slug}`
+        if (p && typeof p === 'object' && p.slug) return pageSlugToHref(p.slug)
         return null
     }
     return item.url?.trim() || null

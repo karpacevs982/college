@@ -14,21 +14,26 @@ const Header = ({ links = fallbackLinks }: { links?: NavLink[] }) => {
   const { toggleMenu, isMenuOpen } = useMobileMenu()
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-      <div className="container mx-auto flex h-16 items-center justify-between gap-2 px-4 py-4">
-        <Link href="/" className="flex min-w-0 items-center gap-2">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md supports-backdrop-filter:bg-background/65">
+      <div className="container mx-auto flex h-[72px] items-center justify-between gap-4 px-4">
+        <Link href="/" className="group flex min-w-0 items-center gap-3">
           <Image
             alt="logo"
             src="/logo-minimal.png"
-            width={60}
-            height={60}
-            className="h-9 w-9 shrink-0 sm:h-12 sm:w-12 lg:h-[60px] lg:w-[60px]"
+            width={48}
+            height={48}
+            className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11"
           />
-          <span className="truncate text-base font-bold sm:text-lg lg:text-xl">
-            Авіаційний коледж
-          </span>
+          <div className="min-w-0">
+            <span className="block truncate text-base font-bold tracking-tight sm:text-lg">
+              КРФКНУ&quot;КАІ&quot;
+            </span>
+            <span className="hidden truncate text-[11px] font-medium tracking-wider text-muted-foreground uppercase sm:block">
+              ВСП КРФК НАУ · з 1951 року
+            </span>
+          </div>
         </Link>
-        <nav className="hidden items-center gap-3 lg:flex xl:gap-6">
+        <nav className="hidden items-center gap-1 lg:flex xl:gap-2">
           {links.map((link) => (
             <NavItem key={link.label} label={link.label} href={link.href} />
           ))}

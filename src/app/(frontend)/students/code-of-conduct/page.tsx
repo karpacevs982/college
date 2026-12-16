@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Metadata } from "next";
 import { CodeOfConductPage } from "@/components/Students/CodeOfConduct";
 import { BackLink } from "@/components/common/BackLink/BackLink";
@@ -18,7 +19,9 @@ export const metadata: Metadata = {
   ],
 };
 
-export default function CodeOfConductRoute() {
+export default async function CodeOfConductRoute({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('students/code-of-conduct', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gray-50 py-16 md:py-24 dark:bg-gray-900">
       <div className="container mx-auto space-y-8">

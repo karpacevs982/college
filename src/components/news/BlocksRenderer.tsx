@@ -1,11 +1,53 @@
+import { Suspense } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import * as LucideIcons from 'lucide-react'
-import { Info, AlertTriangle, CheckCircle2, ArrowUpRight, FileText, ExternalLink, type LucideIcon } from 'lucide-react'
+import {
+    Info,
+    AlertTriangle,
+    CheckCircle2,
+    ArrowUpRight,
+    ArrowRight,
+    FileText,
+    ExternalLink,
+    Link2,
+    Newspaper,
+    Pencil,
+    Phone,
+    Mail,
+    Plus,
+    Quote,
+    User,
+    type LucideIcon,
+} from 'lucide-react'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 
 import { getColorClasses } from '@/lib/cms-colors'
 import type { LinkList, LinkListItem } from '@/lib/link-lists'
+import type { PageDynamicData } from '@/lib/pages'
+import { AnimatedCounter } from '@/components/animated-counter'
+import { DocumentHubBlock, type DocumentHubFolder } from '@/components/cms/DocumentHubBlock'
+import { ExpandableCardsBlock, type ExpandableCategoryItem } from '@/components/cms/ExpandableCardsBlock'
+import { SidebarDirectoryBlock, type SidebarTabItem } from '@/components/cms/SidebarDirectoryBlock'
+import { NewsGalleryBlock, type ResolvedGalleryImage } from '@/components/news/NewsGalleryBlock'
+import Courses from '@/components/Home/Courses/Courses'
+import { NewsCard } from '@/components/common/NewsCard/NewsCard'
+import AdressBlock from '@/components/common/AdressBlock/AdressBlock'
+import {
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
+} from '@/components/ui/accordion'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card'
 
 type MediaObject = {
     id?: number
@@ -21,6 +63,7 @@ type CardData = {
     description?: string
     icon?: string
     color?: string
+    bullets?: Array<{ text: string }>
     href?: string
 }
 
@@ -31,11 +74,193 @@ type Block =
     | { blockType: 'gallery'; images: Array<{ media?: MediaObject | number | string | null; externalUrl?: string; caption?: string }> }
     | { blockType: 'youtube'; url: string; caption?: string }
     | { blockType: 'linkList'; title?: string; links: Array<{ label: string; href: string }> }
-    | { blockType: 'hero'; variant: 'gradient' | 'image' | 'minimal'; title: string; subtitle?: string; accentColor?: string; backgroundImage?: MediaObject | number | string | null; ctaLabel?: string; ctaHref?: string }
-    | { blockType: 'cardGrid'; title?: string; description?: string; columns?: '2' | '3' | '4'; cards: CardData[] }
+    | {
+          blockType: 'hero'
+          variant: 'fullscreen' | 'gradient' | 'image' | 'minimal'
+          badgeText?: string
+          badgeIcon?: string
+          title?: string
+          subtitle?: string
+          accentColor?: string
+          backgroundImage?: MediaObject | number | string | null
+          externalImageUrl?: string
+          ctaLabel?: string
+          ctaHref?: string
+          secondaryCtaLabel?: string
+          secondaryCtaHref?: string
+          badges?: Array<{ text: string }>
+          highlights?: Array<{ value: string; label: string }>
+      }
+    | {
+          blockType: 'documentHub'
+          title?: string
+          description?: string
+          backLabel?: string
+          backHref?: string
+          showSearch?: boolean
+          tree?: unknown
+          folders?: DocumentHubFolder[]
+      }
+    | {
+          blockType: 'sidebarDirectory'
+          title?: string
+          description?: string
+          background?: 'default' | 'muted' | 'transparent'
+          showSearch?: boolean
+          tabs?: SidebarTabItem[]
+      }
+    | {
+          blockType: 'expandableCards'
+          title?: string
+          description?: string
+          background?: 'default' | 'muted' | 'transparent'
+          categories?: ExpandableCategoryItem[]
+      }
+    | {
+          blockType: 'cardGrid'
+          sectionIcon?: string
+          sectionColor?: string
+          background?: 'default' | 'muted' | 'transparent'
+          title?: string
+          description?: string
+          columns?: '1' | '2' | '3' | '4'
+          cards: CardData[]
+      }
+    | {
+          blockType: 'statsCounter'
+          variant?: 'strip' | 'cards'
+          accentColor?: string
+          background?: 'default' | 'muted' | 'transparent'
+          sectionIcon?: string
+          title?: string
+          description?: string
+          items: Array<{ prefix?: string; value: number; suffix?: string; label: string }>
+      }
+    | {
+          blockType: 'featureSplit'
+          badgeText?: string
+          badgeIcon?: string
+          accentColor?: string
+          imagePosition?: 'right' | 'left'
+          background?: 'default' | 'muted' | 'transparent'
+          title: string
+          description?: string
+          bullets?: Array<{ text: string }>
+          ctaLabel?: string
+          ctaHref?: string
+          images?: Array<{
+              media?: MediaObject | number | string | null
+              externalUrl?: string
+              alt?: string
+              bgColor?: string
+              fit?: 'cover' | 'contain'
+          }>
+      }
+    | {
+          blockType: 'ctaBanner'
+          style?: 'gradient' | 'card' | 'dark'
+          align?: 'center' | 'left'
+          size?: 'compact' | 'normal' | 'large'
+          accentColor?: string
+          icon?: string
+          badgeText?: string
+          title: string
+          subtitle?: string
+          buttons?: Array<{
+              label: string
+              href: string
+              variant?: 'solid' | 'outline' | 'dark'
+          }>
+          primaryLabel?: string
+          primaryHref?: string
+          secondaryLabel?: string
+          secondaryHref?: string
+      }
+    | {
+          blockType: 'testimonials'
+          badgeText?: string
+          badgeIcon?: string
+          background?: 'default' | 'muted' | 'transparent'
+          title: string
+          subtitle?: string
+          items: Array<{ name: string; initials?: string; role?: string; quote: string; color?: string }>
+      }
+    | {
+          blockType: 'partnersStrip'
+          badgeText?: string
+          badgeIcon?: string
+          items: Array<{ label: string; href?: string }>
+      }
+    | {
+          blockType: 'contactsSection'
+          sectionIcon?: string
+          background?: 'default' | 'muted' | 'transparent'
+          title?: string
+          description?: string
+          departments?: Array<{
+              title: string
+              icon?: string
+              color?: string
+              entries?: Array<{
+                  role?: string
+                  person?: string
+                  note?: string
+                  phone?: string
+                  email?: string
+              }>
+              footerNote?: string
+              ctaLabel?: string
+              ctaHref?: string
+          }>
+          showAddressBlock?: boolean
+      }
+    | {
+          blockType: 'dynamicShowcase'
+          widget: 'courses' | 'latestNews'
+          background?: 'default' | 'muted' | 'transparent'
+          badgeText?: string
+          title?: string
+          ctaLabel?: string
+          ctaHref?: string
+          limit?: number
+      }
+    | {
+          blockType: 'accordionFaq'
+          sectionIcon?: string
+          accentColor?: string
+          background?: 'default' | 'muted' | 'transparent'
+          title?: string
+          description?: string
+          items: Array<{
+              question: string
+              defaultOpen?: boolean
+              links?: Array<{
+                  label: string
+                  href: string
+                  kind?: 'document' | 'news' | 'link'
+              }>
+              answer?: unknown
+          }>
+      }
+    | {
+          blockType: 'mediaTextList'
+          title?: string
+          description?: string
+          imagePosition?: 'left' | 'right'
+          imageFit?: 'cover' | 'contain'
+          background?: 'default' | 'muted' | 'transparent'
+          items: Array<{
+              media?: MediaObject | number | string | null
+              externalUrl?: string
+              badge?: string
+              title: string
+              subtitle?: string
+              description?: string
+          }>
+      }
     | { blockType: 'infoBanner'; variant: 'info' | 'warning' | 'success'; title?: string; content: unknown }
     | { blockType: 'linkListRef'; linkList?: { id: number | string } | number | string | null; displayMode?: 'grid' | 'list' | 'accordion'; showTitle?: boolean }
-    | { blockType: string;[key: string]: unknown }
+    | { blockType: string; [key: string]: unknown }
 
 interface ResolvedImage {
     url: string
@@ -70,10 +295,88 @@ function isExternal(href: string): boolean {
     return /^https?:\/\//.test(href)
 }
 
+function isSpecialProtocol(href: string): boolean {
+    return /^(mailto:|tel:)/.test(href)
+}
+
+function sectionBgClass(bg?: string): string {
+    if (bg === 'muted') return 'bg-gray-50 dark:bg-gray-950'
+    if (bg === 'default') return 'bg-background dark:bg-gray-900'
+    return ''
+}
+
+function SmartActionLink({
+    href,
+    children,
+    className,
+}: {
+    href: string
+    children: React.ReactNode
+    className?: string
+}) {
+    if (isSpecialProtocol(href)) {
+        return (
+            <a href={href} className={className}>
+                {children}
+            </a>
+        )
+    }
+    const ext = isExternal(href)
+    return (
+        <Link
+            href={href}
+            target={ext ? '_blank' : undefined}
+            rel={ext ? 'noopener noreferrer' : undefined}
+            className={className}
+        >
+            {children}
+        </Link>
+    )
+}
+
+/** Визначає, чи блок рендериться як повноширинна секція (від краю до краю екрану). */
+export function isFullWidthBlock(b: Block): boolean {
+    switch (b.blockType) {
+        case 'hero':
+            return (b as Extract<Block, { blockType: 'hero' }>).variant !== 'minimal'
+        case 'statsCounter':
+        case 'featureSplit':
+        case 'ctaBanner':
+        case 'testimonials':
+        case 'partnersStrip':
+        case 'contactsSection':
+        case 'dynamicShowcase':
+        case 'documentHub':
+            return true
+        case 'sidebarDirectory': {
+            const bg = (b as Extract<Block, { blockType: 'sidebarDirectory' }>).background
+            return bg !== 'transparent'
+        }
+        case 'expandableCards': {
+            const bg = (b as Extract<Block, { blockType: 'expandableCards' }>).background
+            return bg !== 'transparent'
+        }
+        case 'cardGrid': {
+            const bg = (b as Extract<Block, { blockType: 'cardGrid' }>).background
+            return bg === 'default' || bg === 'muted'
+        }
+        case 'accordionFaq': {
+            const bg = (b as Extract<Block, { blockType: 'accordionFaq' }>).background
+            return bg === 'default' || bg === 'muted'
+        }
+        case 'mediaTextList': {
+            const bg = (b as Extract<Block, { blockType: 'mediaTextList' }>).background
+            return bg === 'default' || bg === 'muted'
+        }
+        default:
+            return false
+    }
+}
+
 function ParagraphBlock({ content }: { content: unknown }) {
     if (!content) return null
     return (
-        <div className="prose prose-lg max-w-none dark:prose-invert">
+        <div className="prose prose-lg max-w-none dark:prose-invert [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-4 [&_li]:my-1.5">
             <RichText data={content as never} />
         </div>
     )
@@ -106,7 +409,7 @@ function ImageBlockComp({
                     width={img.width ?? 1200}
                     height={img.height ?? 800}
                     className="w-full h-auto"
-                    unoptimized={!img.width || !img.height}
+                    unoptimized={img.url.startsWith('/api/') || !img.width || !img.height}
                 />
             </div>
             {caption && (
@@ -124,31 +427,18 @@ function GalleryBlock({
     images: Array<{ media?: MediaObject | number | string | null; externalUrl?: string; caption?: string }>
 }) {
     if (!images || images.length === 0) return null
-    return (
-        <div className="my-8 grid grid-cols-2 md:grid-cols-3 gap-4">
-            {images.map((item, i) => {
-                const img = resolveImage(item.media, item.externalUrl)
-                if (!img) return null
-                return (
-                    <figure key={i} className="space-y-1">
-                        <Image
-                            src={img.url}
-                            alt={img.alt ?? item.caption ?? ''}
-                            width={img.width ?? 600}
-                            height={img.height ?? 400}
-                            className="w-full h-auto rounded-md object-cover aspect-[3/2]"
-                            unoptimized={!img.width || !img.height}
-                        />
-                        {item.caption && (
-                            <figcaption className="text-xs text-muted-foreground text-center">
-                                {item.caption}
-                            </figcaption>
-                        )}
-                    </figure>
-                )
-            })}
-        </div>
-    )
+    const resolved: ResolvedGalleryImage[] = []
+    for (const item of images) {
+        const img = resolveImage(item.media, item.externalUrl)
+        if (!img) continue
+        resolved.push({
+            url: img.url,
+            alt: img.alt ?? item.caption ?? '',
+            caption: item.caption,
+        })
+    }
+    if (resolved.length === 0) return null
+    return <NewsGalleryBlock images={resolved} />
 }
 
 function YoutubeBlock({ url, caption }: { url: string; caption?: string }) {
@@ -212,73 +502,234 @@ function LinkListBlock({
     )
 }
 
-function HeroBlock({
-    variant,
-    title,
-    subtitle,
-    accentColor,
-    backgroundImage,
-    ctaLabel,
-    ctaHref,
-}: {
-    variant: 'gradient' | 'image' | 'minimal'
-    title: string
-    subtitle?: string
-    accentColor?: string
-    backgroundImage?: MediaObject | number | string | null
-    ctaLabel?: string
-    ctaHref?: string
-}) {
-    const overlayCta =
-        ctaLabel && ctaHref ? (
-            <Link
-                href={ctaHref}
-                target={isExternal(ctaHref) ? '_blank' : undefined}
-                rel={isExternal(ctaHref) ? 'noopener noreferrer' : undefined}
-                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-white/15 px-6 py-3 font-medium text-white backdrop-blur-sm transition hover:bg-white/25"
-            >
-                {ctaLabel}
-            </Link>
-        ) : null
+function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: boolean }) {
+    const {
+        variant,
+        badgeText,
+        badgeIcon,
+        title,
+        subtitle,
+        accentColor,
+        backgroundImage,
+        externalImageUrl,
+        ctaLabel,
+        ctaHref,
+        secondaryCtaLabel,
+        secondaryCtaHref,
+        badges,
+        highlights,
+        fullBleed,
+    } = props
+
+    const BadgeIcon = getLucideIcon(badgeIcon, LucideIcons.Plane)
 
     if (variant === 'minimal') {
         const c = getColorClasses(accentColor)
         return (
             <section className={`my-8 rounded-2xl border-l-4 bg-muted/40 px-8 py-10 ${c.border.replace('hover:', '')}`}>
-                <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
-                {subtitle && <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{subtitle}</p>}
-                {ctaLabel && ctaHref && (
-                    <Link
-                        href={ctaHref}
-                        target={isExternal(ctaHref) ? '_blank' : undefined}
-                        rel={isExternal(ctaHref) ? 'noopener noreferrer' : undefined}
-                        className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white transition hover:bg-blue-700"
-                    >
-                        {ctaLabel}
-                    </Link>
+                {badgeText && (
+                    <div className="mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        {BadgeIcon && <BadgeIcon className="h-4 w-4" />}
+                        <span>{badgeText}</span>
+                    </div>
                 )}
+                {title?.trim() && (
+                    <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
+                )}
+                {subtitle && <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{subtitle}</p>}
+                {(ctaLabel && ctaHref) || (secondaryCtaLabel && secondaryCtaHref) ? (
+                    <div className="mt-5 flex flex-wrap gap-3">
+                        {ctaLabel && ctaHref && (
+                            <SmartActionLink
+                                href={ctaHref}
+                                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white transition hover:bg-blue-700"
+                            >
+                                {ctaLabel}
+                            </SmartActionLink>
+                        )}
+                        {secondaryCtaLabel && secondaryCtaHref && (
+                            <SmartActionLink
+                                href={secondaryCtaHref}
+                                className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-5 py-2.5 font-medium transition hover:bg-muted"
+                            >
+                                {secondaryCtaLabel}
+                            </SmartActionLink>
+                        )}
+                    </div>
+                ) : null}
+            </section>
+        )
+    }
+
+    if (variant === 'fullscreen') {
+        const img = resolveImage(backgroundImage, externalImageUrl || '/hero-contact-us.webp')
+        return (
+            <section className="relative overflow-hidden p-0">
+                <div className="absolute inset-0 z-0">
+                    {img && (
+                        <Image
+                            src={img.url}
+                            alt={img.alt ?? title ?? 'Hero'}
+                            fill
+                            className="object-cover scale-105"
+                            priority
+                            unoptimized={!img.width || !img.height}
+                        />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-900/55 to-slate-950/90" />
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.18),transparent_60%)]" />
+                </div>
+
+                <div className="container relative z-10 mx-auto flex flex-col items-center justify-center px-4 pt-24 pb-14 text-center md:pt-36 md:pb-20 lg:pt-44 lg:pb-24">
+                    {badgeText && (
+                        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium tracking-wide text-sky-100 backdrop-blur-md sm:text-sm">
+                            {BadgeIcon && <BadgeIcon className="h-3.5 w-3.5 text-sky-300" />}
+                            <span>{badgeText}</span>
+                        </div>
+                    )}
+
+                    {title?.trim() && (
+                        <h1 className="max-w-4xl text-4xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-5xl md:text-6xl lg:text-7xl">
+                            {title}
+                        </h1>
+                    )}
+
+                    {subtitle && (
+                        subtitle.includes('\n---\n') ? (
+                            (() => {
+                                const [primarySub, secondarySub] = subtitle.split('\n---\n')
+                                const hasTitle = Boolean(title?.trim())
+                                return (
+                                    <div className={`${hasTitle ? 'mt-5 ' : ''}flex max-w-3xl flex-col items-center text-center`}>
+                                        {hasTitle ? (
+                                            <p className="whitespace-pre-line text-base font-medium leading-relaxed text-slate-100/95 sm:text-lg md:text-xl">
+                                                {primarySub.trim()}
+                                            </p>
+                                        ) : (
+                                            <h1 className="whitespace-pre-line text-base font-medium leading-relaxed text-slate-100/95 sm:text-lg md:text-xl">
+                                                {primarySub.trim()}
+                                            </h1>
+                                        )}
+                                        <div className="my-3.5 h-px w-28 bg-gradient-to-r from-transparent via-sky-300/80 to-transparent sm:w-44" />
+                                        <p className="whitespace-pre-line text-sm font-normal leading-relaxed tracking-wide text-sky-100/80 sm:text-base md:text-lg">
+                                            {secondarySub.trim()}
+                                        </p>
+                                    </div>
+                                )
+                            })()
+                        ) : (
+                            <p className={`${title?.trim() ? 'mt-5 ' : ''}max-w-2xl whitespace-pre-line text-base leading-relaxed text-slate-200/95 sm:text-lg md:text-xl`}>
+                                {subtitle}
+                            </p>
+                        )
+                    )}
+
+                    {badges && badges.length > 0 && (
+                        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+                            {badges.map((b, idx) => (
+                                <Badge
+                                    key={idx}
+                                    variant="secondary"
+                                    className="border-white/30 bg-white/15 px-4 py-1.5 text-sm text-white backdrop-blur-sm"
+                                >
+                                    {b.text}
+                                </Badge>
+                            ))}
+                        </div>
+                    )}
+
+                    {((ctaLabel && ctaHref) || (secondaryCtaLabel && secondaryCtaHref)) && (
+                        <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:gap-4">
+                            {ctaLabel && ctaHref && (
+                                <Button
+                                    asChild
+                                    size="lg"
+                                    className="h-12 rounded-xl bg-blue-600 px-7 text-base font-semibold text-white shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5 hover:bg-blue-500"
+                                >
+                                    <SmartActionLink href={ctaHref} className="inline-flex items-center gap-2">
+                                        {ctaLabel}
+                                        <ArrowRight className="h-4 w-4" />
+                                    </SmartActionLink>
+                                </Button>
+                            )}
+                            {secondaryCtaLabel && secondaryCtaHref && (
+                                <Button
+                                    asChild
+                                    size="lg"
+                                    variant="outline"
+                                    className="h-12 rounded-xl border-white/35 bg-white/10 px-7 text-base font-semibold text-white backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-white hover:bg-white hover:text-slate-900"
+                                >
+                                    <SmartActionLink href={secondaryCtaHref} className="inline-flex items-center gap-2">
+                                        {secondaryCtaLabel}
+                                    </SmartActionLink>
+                                </Button>
+                            )}
+                        </div>
+                    )}
+
+                    {highlights && highlights.length > 0 && (
+                        <div className="mt-14 grid w-full max-w-4xl grid-cols-2 gap-3 md:mt-20 md:grid-cols-4 md:gap-4">
+                            {highlights.map((item, idx) => (
+                                <div
+                                    key={idx}
+                                    className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3.5 text-left backdrop-blur-md transition-colors hover:bg-white/15"
+                                >
+                                    <div className="text-base font-bold text-white sm:text-lg">{item.value}</div>
+                                    <div className="mt-0.5 text-xs leading-snug text-slate-200/85">{item.label}</div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
             </section>
         )
     }
 
     if (variant === 'image') {
-        const img = resolveImage(backgroundImage, undefined)
+        const img = resolveImage(backgroundImage, externalImageUrl)
         return (
-            <section className="relative my-8 overflow-hidden rounded-2xl">
+            <section className={`relative overflow-hidden ${fullBleed ? '' : 'my-8 rounded-2xl'}`}>
                 {img && (
                     <Image
                         src={img.url}
-                        alt={img.alt ?? ''}
+                        alt={img.alt ?? title ?? 'Hero'}
                         fill
                         className="object-cover"
                         unoptimized={!img.width || !img.height}
                     />
                 )}
                 <div className="absolute inset-0 bg-black/55" />
-                <div className="relative z-10 px-8 py-20 text-center text-white md:py-28">
-                    <h2 className="text-4xl font-bold tracking-tight md:text-5xl">{title}</h2>
+                <div className="container relative z-10 mx-auto px-6 py-20 text-center text-white md:py-28">
+                    {badgeText && (
+                        <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
+                            {BadgeIcon && <BadgeIcon className="h-4 w-4" />}
+                            <span>{badgeText}</span>
+                        </div>
+                    )}
+                    {title?.trim() && (
+                        <h1 className="text-4xl font-bold tracking-tight md:text-5xl">{title}</h1>
+                    )}
                     {subtitle && <p className="mx-auto mt-4 max-w-2xl text-lg text-white/90">{subtitle}</p>}
-                    {overlayCta}
+                    {((ctaLabel && ctaHref) || (secondaryCtaLabel && secondaryCtaHref)) && (
+                        <div className="mt-7 flex flex-wrap justify-center gap-3">
+                            {ctaLabel && ctaHref && (
+                                <SmartActionLink
+                                    href={ctaHref}
+                                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-medium text-white shadow-md transition hover:bg-blue-500"
+                                >
+                                    {ctaLabel}
+                                </SmartActionLink>
+                            )}
+                            {secondaryCtaLabel && secondaryCtaHref && (
+                                <SmartActionLink
+                                    href={secondaryCtaHref}
+                                    className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-6 py-3 font-medium text-white backdrop-blur-sm transition hover:bg-white/25"
+                                >
+                                    {secondaryCtaLabel}
+                                </SmartActionLink>
+                            )}
+                        </div>
+                    )}
                 </div>
             </section>
         )
@@ -286,80 +737,1132 @@ function HeroBlock({
 
     // gradient (default)
     const c = getColorClasses(accentColor)
+    const TopIcon = badgeIcon ? getLucideIcon(badgeIcon) : null
     return (
-        <section className={`my-8 overflow-hidden rounded-2xl bg-gradient-to-br ${c.gradient} px-8 py-20 text-center text-white md:py-28`}>
-            <h2 className="text-4xl font-bold tracking-tight md:text-5xl">{title}</h2>
-            {subtitle && <p className="mx-auto mt-4 max-w-2xl text-lg text-white/90">{subtitle}</p>}
-            {overlayCta}
+        <section
+            className={`relative overflow-hidden bg-gradient-to-br ${c.gradient} dark:from-blue-950 dark:to-gray-900 ${
+                fullBleed ? 'py-20 md:py-32' : 'my-8 rounded-2xl px-8 py-20 md:py-28'
+            }`}
+        >
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.14),transparent_55%)]" />
+            <div className="container relative z-10 mx-auto px-4 text-center text-white">
+                {TopIcon && !badgeText && (
+                    <div className="mb-6 inline-block rounded-full bg-white/20 p-3 dark:bg-white/10">
+                        <TopIcon className="h-8 w-8" />
+                    </div>
+                )}
+                {badgeText && (
+                    <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-sm sm:text-sm">
+                        {TopIcon && <TopIcon className="h-4 w-4" />}
+                        <span>{badgeText}</span>
+                    </div>
+                )}
+                {title?.trim() && (
+                    <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">{title}</h1>
+                )}
+                {subtitle && (
+                    <p className="mx-auto mt-5 max-w-3xl text-lg text-white/90 md:text-xl">{subtitle}</p>
+                )}
+                {badges && badges.length > 0 && (
+                    <div className="mt-7 flex flex-wrap justify-center gap-3">
+                        {badges.map((b, idx) => (
+                            <Badge
+                                key={idx}
+                                variant="secondary"
+                                className="border-white/30 bg-white/20 px-4 py-2 text-sm text-white dark:bg-white/10 sm:text-base"
+                            >
+                                {b.text}
+                            </Badge>
+                        ))}
+                    </div>
+                )}
+                {((ctaLabel && ctaHref) || (secondaryCtaLabel && secondaryCtaHref)) && (
+                    <div className="mt-8 flex flex-wrap justify-center gap-3.5">
+                        {ctaLabel && ctaHref && (
+                            <SmartActionLink
+                                href={ctaHref}
+                                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-blue-700 shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-50"
+                            >
+                                {ctaLabel}
+                            </SmartActionLink>
+                        )}
+                        {secondaryCtaLabel && secondaryCtaHref && (
+                            <SmartActionLink
+                                href={secondaryCtaHref}
+                                className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-white/15 px-6 py-3 font-semibold text-white backdrop-blur-sm transition hover:bg-white/25"
+                            >
+                                {secondaryCtaLabel}
+                            </SmartActionLink>
+                        )}
+                    </div>
+                )}
+            </div>
         </section>
     )
 }
 
+function StatsCounterBlock(props: Extract<Block, { blockType: 'statsCounter' }>) {
+    const {
+        variant = 'strip',
+        accentColor = 'blue',
+        background = 'default',
+        sectionIcon,
+        title,
+        description,
+        items,
+    } = props
+    if (!items || items.length === 0) return null
+
+    const c = getColorClasses(accentColor)
+    const SectionIcon = getLucideIcon(sectionIcon)
+    const colsClass =
+        items.length === 1
+            ? 'grid-cols-1'
+            : items.length === 2
+              ? 'md:grid-cols-2'
+              : items.length === 3
+                ? 'md:grid-cols-3'
+                : 'md:grid-cols-2 lg:grid-cols-4'
+
+    if (variant === 'cards') {
+        return (
+            <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
+                <div className="container mx-auto max-w-[1000px] space-y-8 px-4">
+                    {title && (
+                        <div className="flex items-center gap-3">
+                            {SectionIcon && (
+                                <div className={`rounded-full p-3 ${c.iconBg}`}>
+                                    <SectionIcon className={`h-6 w-6 ${c.iconText}`} />
+                                </div>
+                            )}
+                            <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
+                        </div>
+                    )}
+                    <div className={`grid gap-6 ${colsClass}`}>
+                        {items.map((item, idx) => (
+                            <Card key={idx} className="text-center dark:border-gray-800 dark:bg-gray-800/80">
+                                <CardContent className="pt-6">
+                                    <div className={`mb-2 text-3xl font-bold ${c.iconText}`}>
+                                        {item.prefix}
+                                        <AnimatedCounter end={item.value} suffix={item.suffix ?? ''} />
+                                    </div>
+                                    <div className="text-sm text-muted-foreground">{item.label}</div>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                    {description && (
+                        <p className="leading-relaxed text-muted-foreground">{description}</p>
+                    )}
+                </div>
+            </section>
+        )
+    }
+
+    return (
+        <section className={`${sectionBgClass(background)} border-b py-14 dark:border-gray-800 md:py-16`}>
+            <div className="container mx-auto space-y-8 px-4">
+                {title && (
+                    <div className="text-center">
+                        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
+                    </div>
+                )}
+                <div className={`grid gap-8 ${colsClass}`}>
+                    {items.map((item, idx) => (
+                        <div key={idx} className="text-center">
+                            <div className={`text-4xl font-bold ${c.iconText}`}>
+                                {item.prefix}
+                                <AnimatedCounter end={item.value} suffix={item.suffix ?? ''} />
+                            </div>
+                            <div className="mt-2 text-muted-foreground">{item.label}</div>
+                        </div>
+                    ))}
+                </div>
+                {description && (
+                    <p className="mx-auto max-w-3xl text-center text-muted-foreground">{description}</p>
+                )}
+            </div>
+        </section>
+    )
+}
+
+function FeatureSplitBlock(props: Extract<Block, { blockType: 'featureSplit' }>) {
+    const {
+        badgeText,
+        badgeIcon,
+        accentColor = 'blue',
+        imagePosition = 'right',
+        background = 'default',
+        title,
+        description,
+        bullets,
+        ctaLabel,
+        ctaHref,
+        images = [],
+    } = props
+
+    const c = getColorClasses(accentColor)
+    const BadgeIcon = getLucideIcon(badgeIcon)
+    const resolvedImages = images
+        .map((it) => ({
+            img: resolveImage(it.media, it.externalUrl),
+            alt: it.alt ?? title,
+            bgColor: it.bgColor,
+            fit: it.fit ?? 'cover',
+        }))
+        .filter((it): it is { img: ResolvedImage; alt: string; bgColor: string | undefined; fit: 'cover' | 'contain' } => Boolean(it.img))
+
+    const textCol = (
+        <div className="flex flex-col justify-center space-y-5">
+            {badgeText && (
+                <div className={`inline-flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold ${c.iconBg} ${c.iconText}`}>
+                    {BadgeIcon && <BadgeIcon className="h-4 w-4" />}
+                    <span>{badgeText}</span>
+                </div>
+            )}
+            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-[2.5rem] lg:leading-tight">
+                {title}
+            </h2>
+            {description && (
+                <p className="text-base leading-relaxed text-muted-foreground">{description}</p>
+            )}
+            {bullets && bullets.length > 0 && (
+                <ul className="space-y-3 pt-1">
+                    {bullets.map((b, idx) => (
+                        <li key={idx} className="flex items-start gap-3">
+                            <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${c.iconBg} ${c.iconText}`}>
+                                <CheckCircle2 className="h-4 w-4" />
+                            </span>
+                            <span className="text-sm sm:text-base">{b.text}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {ctaLabel && ctaHref && (
+                <div className="pt-3">
+                    <Button
+                        asChild
+                        size="lg"
+                        className="cursor-pointer rounded-xl bg-blue-600 px-6 text-white shadow-md shadow-blue-600/20 hover:bg-blue-700"
+                    >
+                        <SmartActionLink href={ctaHref}>{ctaLabel}</SmartActionLink>
+                    </Button>
+                </div>
+            )}
+        </div>
+    )
+
+    const renderPhotoCard = (
+        item: { img: ResolvedImage; alt: string; bgColor?: string; fit: 'cover' | 'contain' },
+        maxHeightClass: string,
+        idx: number,
+    ) => (
+        <div
+            key={idx}
+            className="group relative mx-auto w-fit max-w-full overflow-hidden rounded-2xl border border-border/60 shadow-sm transition-shadow hover:shadow-lg"
+            style={item.bgColor ? { background: item.bgColor } : undefined}
+        >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+                src={item.img.url}
+                alt={item.alt}
+                loading="lazy"
+                className={`block ${maxHeightClass} w-auto max-w-full object-contain transition-transform duration-500 group-hover:scale-[1.02] ${
+                    item.fit === 'contain' ? 'p-4' : ''
+                }`}
+            />
+        </div>
+    )
+
+    const mediaCol =
+        resolvedImages.length === 0 ? null : resolvedImages.length === 1 ? (
+            <div>{renderPhotoCard(resolvedImages[0], 'max-h-[420px]', 0)}</div>
+        ) : (
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-4">
+                    {resolvedImages[0] && renderPhotoCard(resolvedImages[0], 'max-h-[260px]', 0)}
+                    {resolvedImages[1] && renderPhotoCard(resolvedImages[1], 'max-h-[260px]', 1)}
+                </div>
+                <div className="space-y-4 pt-8">
+                    {resolvedImages[2] && renderPhotoCard(resolvedImages[2], 'max-h-[260px]', 2)}
+                    {resolvedImages[3] && renderPhotoCard(resolvedImages[3], 'max-h-[260px]', 3)}
+                </div>
+            </div>
+        )
+
+    return (
+        <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
+            <div className="container mx-auto px-4">
+                <div className={`grid items-center gap-12 ${mediaCol ? 'lg:grid-cols-2' : 'max-w-3xl mx-auto'}`}>
+                    {imagePosition === 'left' && mediaCol}
+                    {textCol}
+                    {imagePosition !== 'left' && mediaCol}
+                </div>
+            </div>
+        </section>
+    )
+}
+
+function CTABannerBlock(props: Extract<Block, { blockType: 'ctaBanner' }>) {
+    const {
+        style = 'gradient',
+        align = 'center',
+        size = 'normal',
+        accentColor = 'blue',
+        icon,
+        badgeText,
+        title,
+        subtitle,
+        buttons,
+        primaryLabel,
+        primaryHref,
+        secondaryLabel,
+        secondaryHref,
+    } = props
+
+    const c = getColorClasses(accentColor)
+    const TopIcon = getLucideIcon(icon)
+
+    const legacyButtons: Array<{ label: string; href: string; variant: 'solid' | 'outline' | 'dark' }> = []
+    if (primaryLabel && primaryHref) {
+        legacyButtons.push({ label: primaryLabel, href: primaryHref, variant: 'solid' })
+    }
+    if (secondaryLabel && secondaryHref) {
+        legacyButtons.push({ label: secondaryLabel, href: secondaryHref, variant: 'outline' })
+    }
+
+    const resolvedButtons = Array.isArray(buttons)
+        ? buttons
+              .filter((b) => b && b.label && b.href)
+              .map((b, idx) => ({
+                  label: b.label,
+                  href: b.href,
+                  variant: (b.variant ?? (idx === 0 ? 'solid' : 'outline')) as 'solid' | 'outline' | 'dark',
+              }))
+        : legacyButtons
+
+    const paddingCls =
+        size === 'compact'
+            ? 'py-10 md:py-12'
+            : size === 'large'
+              ? 'py-24 md:py-28'
+              : 'py-16 md:py-20'
+
+    const isLeft = align === 'left'
+
+    const bgCls =
+        style === 'dark'
+            ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950'
+            : `bg-gradient-to-br ${c.gradient} dark:from-slate-900 dark:via-blue-950 dark:to-slate-900`
+
+    const content = (
+        <div
+            className={`flex flex-col space-y-5 text-white ${paddingCls} ${
+                isLeft ? 'items-start text-left' : 'items-center text-center'
+            }`}
+        >
+            {(TopIcon || badgeText) && (
+                <div className="flex flex-wrap items-center gap-3">
+                    {TopIcon && (
+                        <div className="inline-flex rounded-full bg-white/20 p-3 dark:bg-white/10">
+                            <TopIcon className="h-7 w-7 text-white" />
+                        </div>
+                    )}
+                    {badgeText && (
+                        <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-3.5 py-1 text-xs font-semibold tracking-wide text-white backdrop-blur-sm">
+                            {badgeText}
+                        </span>
+                    )}
+                </div>
+            )}
+
+            <h2 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+                {title}
+            </h2>
+
+            {subtitle && (
+                <p className="max-w-[680px] text-base leading-relaxed text-white/90 sm:text-lg md:text-xl">
+                    {subtitle}
+                </p>
+            )}
+
+            {resolvedButtons.length > 0 && (
+                <div
+                    className={`flex flex-wrap gap-3.5 pt-2 ${
+                        isLeft ? 'justify-start' : 'justify-center'
+                    }`}
+                >
+                    {resolvedButtons.map((btn, idx) => {
+                        const variantCls =
+                            btn.variant === 'dark'
+                                ? 'bg-slate-950/85 text-white border border-white/20 shadow-lg hover:bg-slate-900'
+                                : btn.variant === 'outline'
+                                  ? 'border border-white/35 bg-white/10 text-white backdrop-blur-sm hover:bg-white hover:text-blue-700'
+                                  : 'bg-white text-blue-700 shadow-lg hover:bg-blue-50'
+
+                        return (
+                            <Button
+                                key={idx}
+                                asChild
+                                size="lg"
+                                variant={btn.variant === 'outline' ? 'outline' : 'default'}
+                                className={`h-12 cursor-pointer rounded-xl px-7 text-base font-semibold transition-all hover:-translate-y-0.5 ${variantCls}`}
+                            >
+                                <SmartActionLink
+                                    href={btn.href}
+                                    className="inline-flex items-center gap-2"
+                                >
+                                    {btn.href.startsWith('mailto:') && <Mail className="h-4 w-4" />}
+                                    {btn.href.startsWith('tel:') && <Phone className="h-4 w-4" />}
+                                    <span>{btn.label}</span>
+                                    {btn.variant === 'outline' &&
+                                        !btn.href.startsWith('mailto:') &&
+                                        !btn.href.startsWith('tel:') && (
+                                            <ArrowRight className="h-4 w-4" />
+                                        )}
+                                </SmartActionLink>
+                            </Button>
+                        )
+                    })}
+                </div>
+            )}
+        </div>
+    )
+
+    if (style === 'card') {
+        return (
+            <section className="py-10 md:py-14">
+                <div className="container mx-auto px-4">
+                    <div
+                        className={`relative overflow-hidden rounded-3xl px-6 shadow-2xl sm:px-10 md:px-14 ${bgCls}`}
+                    >
+                        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.16),transparent_55%)]" />
+                        <div className="relative">{content}</div>
+                    </div>
+                </div>
+            </section>
+        )
+    }
+
+    return (
+        <section className={`relative overflow-hidden ${bgCls}`}>
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.16),transparent_55%)]" />
+            <div className="container relative mx-auto px-4">{content}</div>
+        </section>
+    )
+}
+
+function TestimonialsBlock(props: Extract<Block, { blockType: 'testimonials' }>) {
+    const {
+        badgeText = 'Випускники',
+        badgeIcon = 'Users',
+        background = 'muted',
+        title,
+        subtitle,
+        items,
+    } = props
+    if (!items || items.length === 0) return null
+    const BadgeIcon = getLucideIcon(badgeIcon, LucideIcons.Users)
+
+    return (
+        <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
+            <div className="container mx-auto space-y-12 px-4">
+                <div className="flex flex-col items-center space-y-4 text-center">
+                    {badgeText && (
+                        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-blue-700 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300">
+                            {BadgeIcon && <BadgeIcon className="h-4 w-4" />}
+                            <span>{badgeText}</span>
+                        </div>
+                    )}
+                    <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">{title}</h2>
+                    {subtitle && (
+                        <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">{subtitle}</p>
+                    )}
+                </div>
+
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {items.map((item, idx) => {
+                        const c = getColorClasses(item.color)
+                        const initials =
+                            item.initials ||
+                            item.name
+                                .split(/\s+/)
+                                .map((w) => w[0])
+                                .join('')
+                                .slice(0, 2)
+                                .toUpperCase()
+                        return (
+                            <Card
+                                key={idx}
+                                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border-border/70 transition-all duration-300 hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl hover:shadow-blue-500/5 dark:hover:border-blue-700/60"
+                            >
+                                <CardHeader className="space-y-4 pb-2">
+                                    <div className="flex items-center justify-between">
+                                        <div
+                                            className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${c.gradient} text-lg font-bold text-white shadow-md`}
+                                        >
+                                            {initials}
+                                        </div>
+                                        <Quote className="h-8 w-8 text-blue-500/15 transition-colors group-hover:text-blue-500/30" />
+                                    </div>
+                                    <div>
+                                        <CardTitle className="text-lg">{item.name}</CardTitle>
+                                        {item.role && (
+                                            <CardDescription className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                                                {item.role}
+                                            </CardDescription>
+                                        )}
+                                    </div>
+                                </CardHeader>
+                                <CardContent className="pt-2">
+                                    <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                                        «{item.quote}»
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        )
+                    })}
+                </div>
+            </div>
+        </section>
+    )
+}
+
+function PartnersStripBlock(props: Extract<Block, { blockType: 'partnersStrip' }>) {
+    const { badgeText = 'Акредитація та партнери', badgeIcon = 'ShieldCheck', items } = props
+    if (!items || items.length === 0) return null
+    const BadgeIcon = getLucideIcon(badgeIcon, LucideIcons.ShieldCheck)
+
+    return (
+        <section className="border-t border-border/60 bg-background py-12 md:py-16">
+            <div className="container mx-auto px-4">
+                <div className="flex flex-col items-center space-y-6 text-center">
+                    {badgeText && (
+                        <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                            {BadgeIcon && <BadgeIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />}
+                            <span>{badgeText}</span>
+                        </div>
+                    )}
+                    <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                        {items.map((item, idx) => {
+                            const cls =
+                                'rounded-xl border border-border/70 bg-muted/40 px-5 py-3 text-sm font-medium text-foreground/80 transition-colors hover:border-blue-300 hover:bg-blue-50/50 dark:hover:border-blue-700/60 dark:hover:bg-blue-950/30'
+                            if (item.href) {
+                                return (
+                                    <SmartActionLink key={idx} href={item.href} className={cls}>
+                                        {item.label}
+                                    </SmartActionLink>
+                                )
+                            }
+                            return (
+                                <div key={idx} className={cls}>
+                                    {item.label}
+                                </div>
+                            )
+                        })}
+                    </div>
+                </div>
+            </div>
+        </section>
+    )
+}
+
+function ContactsSectionBlock(props: Extract<Block, { blockType: 'contactsSection' }>) {
+    const {
+        sectionIcon = 'Phone',
+        background = 'muted',
+        title = 'Контакти',
+        description,
+        departments = [],
+        showAddressBlock = true,
+    } = props
+    const SectionIcon = getLucideIcon(sectionIcon, Phone)
+
+    return (
+        <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
+            <div className="container mx-auto space-y-12 px-4">
+                {(title || description) && (
+                    <div className="flex flex-col items-center space-y-4 text-center">
+                        {SectionIcon && (
+                            <div className="inline-block rounded-full bg-blue-100 p-2.5 dark:bg-blue-900/30">
+                                <SectionIcon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                            </div>
+                        )}
+                        {title && <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>}
+                        {description && <p className="max-w-[700px] text-muted-foreground">{description}</p>}
+                    </div>
+                )}
+
+                {departments.length > 0 && (
+                    <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+                        {departments.map((dept, idx) => {
+                            const DeptIcon = getLucideIcon(dept.icon, LucideIcons.Users)
+                            const c = getColorClasses(dept.color)
+                            return (
+                                <Card key={idx}>
+                                    <CardHeader>
+                                        <div className="flex items-center gap-2.5">
+                                            {DeptIcon && <DeptIcon className={`h-5 w-5 ${c.iconText}`} />}
+                                            <CardTitle className="text-lg">{dept.title}</CardTitle>
+                                        </div>
+                                    </CardHeader>
+                                    <CardContent className="space-y-4">
+                                        {dept.entries?.map((entry, eIdx) => (
+                                            <div key={eIdx} className="space-y-1">
+                                                {entry.role && <div className="font-medium">{entry.role}</div>}
+                                                {entry.person && (
+                                                    <div className="text-sm text-muted-foreground">{entry.person}</div>
+                                                )}
+                                                {entry.note && (
+                                                    <div className="text-xs text-muted-foreground">{entry.note}</div>
+                                                )}
+                                                {entry.phone && (
+                                                    <div className="flex items-center gap-2 pt-0.5">
+                                                        <Phone className={`h-3.5 w-3.5 ${c.iconText}`} />
+                                                        <a href={`tel:${entry.phone.replace(/[^\d+]/g, '')}`} className="text-sm hover:underline">
+                                                            {entry.phone}
+                                                        </a>
+                                                    </div>
+                                                )}
+                                                {entry.email && (
+                                                    <div className="flex items-center gap-2">
+                                                        <Mail className={`h-3.5 w-3.5 ${c.iconText}`} />
+                                                        <a href={`mailto:${entry.email}`} className="text-sm hover:underline">
+                                                            {entry.email}
+                                                        </a>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                        {dept.footerNote && (
+                                            <p className="text-xs text-muted-foreground">{dept.footerNote}</p>
+                                        )}
+                                        {dept.ctaLabel && dept.ctaHref && (
+                                            <Button asChild className="w-full bg-blue-600 text-white hover:bg-blue-700">
+                                                <SmartActionLink href={dept.ctaHref}>{dept.ctaLabel}</SmartActionLink>
+                                            </Button>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            )
+                        })}
+                    </div>
+                )}
+
+                {showAddressBlock && <AdressBlock />}
+            </div>
+        </section>
+    )
+}
+
+function DynamicShowcaseBlock({
+    block,
+    dynamicData,
+}: {
+    block: Extract<Block, { blockType: 'dynamicShowcase' }>
+    dynamicData?: PageDynamicData
+}) {
+    if (block.widget === 'courses') {
+        const courses = dynamicData?.courses ?? []
+        return (
+            <Suspense>
+                <Courses courses={courses} />
+            </Suspense>
+        )
+    }
+
+    const limit = typeof block.limit === 'number' && block.limit > 0 ? block.limit : 4
+    const news = (dynamicData?.latestNews ?? []).slice(0, limit)
+    const badgeText = block.badgeText ?? 'Події коледжу'
+    const title = block.title ?? 'Останні новини'
+    const ctaLabel = block.ctaLabel ?? 'Всі новини'
+    const ctaHref = block.ctaHref ?? '/news'
+
+    return (
+        <section className={`${sectionBgClass(block.background ?? 'muted')} py-16 md:py-24`}>
+            <div className="container mx-auto space-y-8 px-4">
+                <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+                    <div className="space-y-2">
+                        {badgeText && (
+                            <span className="inline-block rounded-full border border-blue-200/80 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300">
+                                {badgeText}
+                            </span>
+                        )}
+                        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">{title}</h2>
+                    </div>
+                    {ctaLabel && ctaHref && (
+                        <Link href={ctaHref}>
+                            <Button variant="outline" size="lg" className="rounded-full">
+                                {ctaLabel}
+                            </Button>
+                        </Link>
+                    )}
+                </div>
+                {news.length > 0 ? (
+                    <div className="flex flex-col gap-4">
+                        {news.map((item) => (
+                            <NewsCard key={item.id} news={item} variant="wide" />
+                        ))}
+                    </div>
+                ) : (
+                    <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-10 text-center text-sm text-muted-foreground">
+                        Новини з&apos;являться найближчим часом.
+                    </div>
+                )}
+            </div>
+        </section>
+    )
+}
+
+function hasLexicalContent(val: unknown): boolean {
+    if (!val || typeof val !== 'object') return false
+    const root = (val as { root?: { children?: unknown[] } }).root
+    if (!root || !Array.isArray(root.children)) return false
+    const extract = (node: unknown): string => {
+        if (!node || typeof node !== 'object') return ''
+        const n = node as { text?: string; children?: unknown[] }
+        if (typeof n.text === 'string') return n.text
+        if (Array.isArray(n.children)) return n.children.map(extract).join('')
+        return ''
+    }
+    return root.children.some((ch) => extract(ch).trim().length > 0)
+}
+
+function detectLinkStyle(href: string, kind?: 'document' | 'news' | 'link') {
+    const clean = (href || '').trim().toLowerCase()
+    if (
+        kind === 'document' ||
+        clean.startsWith('/documents/') ||
+        clean.endsWith('.pdf') ||
+        clean.endsWith('.docx') ||
+        clean.endsWith('.xlsx') ||
+        clean.endsWith('.pptx')
+    ) {
+        return {
+            Icon: FileText,
+            iconCls: 'bg-blue-500/12 text-blue-600 dark:bg-blue-500/20 dark:text-sky-300',
+        }
+    }
+    if (kind === 'news' || clean.startsWith('/news/')) {
+        return {
+            Icon: Newspaper,
+            iconCls: 'bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300',
+        }
+    }
+    if (isExternal(href)) {
+        return {
+            Icon: ExternalLink,
+            iconCls: 'bg-slate-500/12 text-slate-600 dark:bg-slate-700/40 dark:text-slate-300',
+        }
+    }
+    return {
+        Icon: Link2,
+        iconCls: 'bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300',
+    }
+}
+
+function AccordionFAQBlock(
+    props: Extract<Block, { blockType: 'accordionFaq' }> & {
+        editMode?: boolean
+        onAddItem?: () => void
+        onSelectItem?: (idx: number) => void
+    },
+) {
+    const {
+        sectionIcon,
+        accentColor = 'blue',
+        background = 'transparent',
+        title,
+        description,
+        items,
+        editMode,
+        onAddItem,
+        onSelectItem,
+    } = props
+    if (!items || items.length === 0) {
+        if (!editMode) return null
+    }
+    const safeItems = items ?? []
+    const SectionIcon = getLucideIcon(sectionIcon)
+    const c = getColorClasses(accentColor)
+    const isBand = background === 'default' || background === 'muted'
+    const defaultOpenValues = safeItems
+        .map((it, idx) => (it.defaultOpen ? `faq-${idx}` : null))
+        .filter((v): v is string => v !== null)
+
+    const inner = (
+        <div className="space-y-6">
+            {(title || description) && (
+                <div className="space-y-2">
+                    <div className="flex items-center gap-3">
+                        {SectionIcon && (
+                            <div className={`rounded-full p-2.5 ${c.iconBg}`}>
+                                <SectionIcon className={`h-5 w-5 ${c.iconText}`} />
+                            </div>
+                        )}
+                        {title && <h2 className="text-3xl font-bold tracking-tight">{title}</h2>}
+                    </div>
+                    {description && <p className="text-muted-foreground">{description}</p>}
+                </div>
+            )}
+
+            <Accordion type="multiple" defaultValue={defaultOpenValues} className="space-y-3">
+                {safeItems.map((item, idx) => {
+                    const links = Array.isArray(item.links) ? item.links.filter((l) => l.label && l.href) : []
+                    const hasText = hasLexicalContent(item.answer)
+                    return (
+                        <AccordionItem
+                            key={idx}
+                            value={`faq-${idx}`}
+                            className="overflow-hidden rounded-2xl border border-border/80 bg-card/95 px-5 shadow-sm transition hover:border-blue-400/50 dark:border-slate-800/90 dark:bg-slate-900/75"
+                        >
+                            <div className="flex items-center gap-2">
+                                <AccordionTrigger className="flex-1 py-4 text-left text-base font-semibold hover:no-underline sm:text-lg">
+                                    <span className="flex min-w-0 flex-wrap items-center gap-2.5">
+                                        <span className="h-2 w-2 shrink-0 rounded-full bg-blue-500" />
+                                        <span className="break-words">{item.question}</span>
+                                        {links.length > 0 && (
+                                            <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-950/70 dark:text-sky-300">
+                                                {links.length}
+                                            </span>
+                                        )}
+                                    </span>
+                                </AccordionTrigger>
+
+                                {editMode && onSelectItem && (
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation()
+                                            onSelectItem(idx)
+                                        }}
+                                        title="Редагувати цей пункт"
+                                        className="shrink-0 cursor-pointer rounded-lg bg-blue-600/15 p-1.5 text-blue-600 transition hover:bg-blue-600 hover:text-white dark:text-sky-300"
+                                    >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                    </button>
+                                )}
+                            </div>
+
+                            <AccordionContent className="space-y-4 pb-5">
+                                {hasText && (
+                                    <div className="prose prose-sm max-w-none text-muted-foreground dark:prose-invert">
+                                        <RichText data={item.answer as never} />
+                                    </div>
+                                )}
+
+                                {links.length > 0 && (
+                                    <div className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60 bg-background/70 dark:bg-slate-950/40">
+                                        {links.map((lnk, lIdx) => {
+                                            const st = detectLinkStyle(lnk.href, lnk.kind)
+                                            const LinkIcon = st.Icon
+                                            const ext = isExternal(lnk.href)
+                                            return (
+                                                <SmartActionLink
+                                                    key={lIdx}
+                                                    href={lnk.href}
+                                                    className="group flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-blue-50/60 dark:hover:bg-blue-950/30"
+                                                >
+                                                    <span
+                                                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${st.iconCls}`}
+                                                    >
+                                                        <LinkIcon className="h-4 w-4" />
+                                                    </span>
+                                                    <span className="min-w-0 flex-1 font-medium leading-snug text-foreground group-hover:text-blue-600 dark:group-hover:text-sky-300">
+                                                        {lnk.label}
+                                                    </span>
+                                                    {ext ? (
+                                                        <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-blue-600" />
+                                                    ) : (
+                                                        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600" />
+                                                    )}
+                                                </SmartActionLink>
+                                            )
+                                        })}
+                                    </div>
+                                )}
+                            </AccordionContent>
+                        </AccordionItem>
+                    )
+                })}
+            </Accordion>
+
+            {editMode && onAddItem && (
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.stopPropagation()
+                        onAddItem()
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-500/45 bg-blue-50/40 px-4 py-3.5 text-xs font-semibold text-blue-600 transition hover:border-blue-500 hover:bg-blue-50 dark:bg-blue-950/20 dark:text-sky-300"
+                >
+                    <Plus className="h-4 w-4" />
+                    <span>Додати пункт акордеона</span>
+                </button>
+            )}
+        </div>
+    )
+
+    if (isBand) {
+        return (
+            <section className={`${sectionBgClass(background)} py-12 md:py-20`}>
+                <div className="container mx-auto max-w-[960px] px-4">{inner}</div>
+            </section>
+        )
+    }
+
+    return <section className="my-10">{inner}</section>
+}
+
+function MediaTextListBlock({
+    title,
+    description,
+    imagePosition = 'left',
+    imageFit = 'cover',
+    background = 'transparent',
+    items = [],
+}: Extract<Block, { blockType: 'mediaTextList' }>) {
+    if (!items || items.length === 0) return null
+
+    const isBand = background === 'default' || background === 'muted'
+    const isRight = imagePosition === 'right'
+
+    const inner = (
+        <div className="space-y-6">
+            {(title || description) && (
+                <div className="space-y-2 text-center">
+                    {title && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2>}
+                    {description && (
+                        <p className="mx-auto max-w-2xl text-base text-muted-foreground">{description}</p>
+                    )}
+                </div>
+            )}
+
+            <div className="space-y-6">
+                {items.map((item, idx) => {
+                    const img = resolveImage(item.media, item.externalUrl)
+
+                    const mediaCol = (
+                        <div className="flex items-center justify-center bg-muted/30 p-4 sm:p-5">
+                            {img ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                    src={img.url}
+                                    alt={img.alt ?? item.title ?? ''}
+                                    loading="lazy"
+                                    className={
+                                        imageFit === 'contain'
+                                            ? 'max-h-[300px] w-auto max-w-full rounded-xl object-contain shadow-sm'
+                                            : 'aspect-[3/4] w-full max-w-[230px] rounded-xl object-cover object-top shadow-sm'
+                                    }
+                                />
+                            ) : (
+                                <div className="flex aspect-[3/4] w-full max-w-[230px] items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 text-muted-foreground">
+                                    <User className="h-12 w-12 opacity-40" />
+                                </div>
+                            )}
+                        </div>
+                    )
+
+                    const textCol = (
+                        <div className="flex flex-col justify-center space-y-2 p-6 sm:p-8">
+                            {item.badge && (
+                                <div className="text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">
+                                    {item.badge}
+                                </div>
+                            )}
+                            {item.title && (
+                                <h3 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                    {item.title}
+                                </h3>
+                            )}
+                            {item.subtitle && (
+                                <p className="text-sm font-medium text-foreground/80 sm:text-base">
+                                    {item.subtitle}
+                                </p>
+                            )}
+                            {item.description && (
+                                <p className="whitespace-pre-line pt-1 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                                    {item.description}
+                                </p>
+                            )}
+                        </div>
+                    )
+
+                    return (
+                        <article
+                            key={idx}
+                            className={`grid grid-cols-1 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm ${
+                                isRight ? 'md:grid-cols-[1fr_260px]' : 'md:grid-cols-[260px_1fr]'
+                            }`}
+                        >
+                            {isRight ? (
+                                <>
+                                    <div className="order-1 md:order-2">{mediaCol}</div>
+                                    <div className="order-2 md:order-1 flex flex-col justify-center">{textCol}</div>
+                                </>
+                            ) : (
+                                <>
+                                    {mediaCol}
+                                    {textCol}
+                                </>
+                            )}
+                        </article>
+                    )
+                })}
+            </div>
+        </div>
+    )
+
+    if (isBand) {
+        return (
+            <section className={`${sectionBgClass(background)} py-12 md:py-16`}>
+                <div className="container mx-auto max-w-5xl px-4 sm:px-6">{inner}</div>
+            </section>
+        )
+    }
+
+    return <section className="my-8">{inner}</section>
+}
+
 const GRID_COLS: Record<string, string> = {
+    '1': 'grid-cols-1',
     '2': 'sm:grid-cols-2',
     '3': 'sm:grid-cols-2 lg:grid-cols-3',
     '4': 'sm:grid-cols-2 lg:grid-cols-4',
 }
 
 function CardGridBlock({
+    sectionIcon,
+    sectionColor = 'blue',
+    background = 'transparent',
     title,
     description,
     columns = '3',
     cards,
-}: {
-    title?: string
-    description?: string
-    columns?: '2' | '3' | '4'
-    cards: CardData[]
+    editMode,
+    onAddCard,
+    onSelectCard,
+}: Extract<Block, { blockType: 'cardGrid' }> & {
+    editMode?: boolean
+    onAddCard?: () => void
+    onSelectCard?: (cardIdx: number) => void
 }) {
-    if (!cards || cards.length === 0) return null
-    return (
-        <section className="my-10">
-            {title && <h2 className="text-3xl font-bold tracking-tight">{title}</h2>}
-            {description && <p className="mt-2 max-w-3xl text-muted-foreground">{description}</p>}
-            <div className={`mt-6 grid grid-cols-1 gap-4 ${GRID_COLS[columns] ?? GRID_COLS['3']}`}>
-                {cards.map((card, i) => {
+    if ((!cards || cards.length === 0) && !editMode) return null
+    const safeCards = cards ?? []
+    const SectionIcon = getLucideIcon(sectionIcon)
+    const sc = getColorClasses(sectionColor)
+    const isBand = background === 'default' || background === 'muted'
+
+    const content = (
+        <>
+            {(title || description) && (
+                <div className="mb-8 space-y-2">
+                    <div className="flex items-center gap-3">
+                        {SectionIcon && (
+                            <div className={`rounded-full p-3 ${sc.iconBg}`}>
+                                <SectionIcon className={`h-6 w-6 ${sc.iconText}`} />
+                            </div>
+                        )}
+                        {title && <h2 className="text-3xl font-bold tracking-tight">{title}</h2>}
+                    </div>
+                    {description && <p className="max-w-3xl text-muted-foreground">{description}</p>}
+                </div>
+            )}
+            <div className={`grid grid-cols-1 gap-5 ${GRID_COLS[columns] ?? GRID_COLS['3']}`}>
+                {safeCards.map((card, i) => {
                     const c = getColorClasses(card.color)
                     const Icon = getLucideIcon(card.icon)
                     const inner = (
-                        <>
+                        <div className="flex items-start gap-4">
                             {Icon && (
-                                <div className={`mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg ${c.iconBg}`}>
-                                    <Icon className={`h-6 w-6 ${c.iconText}`} />
+                                <div className={`mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${c.iconBg}`}>
+                                    <Icon className={`h-5 w-5 ${c.iconText}`} />
                                 </div>
                             )}
-                            <h3 className="flex items-center gap-1 text-lg font-semibold">
-                                {card.title}
-                                {card.href && <ArrowUpRight className="h-4 w-4 text-muted-foreground" />}
-                            </h3>
-                            {card.description && (
-                                <p className="mt-1 text-sm text-muted-foreground">{card.description}</p>
-                            )}
-                        </>
+                            <div className="min-w-0 flex-1">
+                                <h3 className="flex items-center gap-1 text-lg font-semibold">
+                                    {card.title}
+                                    {card.href && <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                                </h3>
+                                {card.description && (
+                                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                                        {card.description}
+                                    </p>
+                                )}
+                                {card.bullets && card.bullets.length > 0 && (
+                                    <ul className="mt-3 space-y-2">
+                                        {card.bullets.map((b, bIdx) => (
+                                            <li key={bIdx} className="flex items-start gap-2 text-sm text-muted-foreground">
+                                                <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${c.iconText}`} />
+                                                <span>{b.text}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                        </div>
                     )
-                    const cls = `rounded-xl border bg-card p-6 transition ${card.href ? `hover:shadow-md ${c.border}` : ''}`
-                    if (card.href) {
+                    const cls = `rounded-xl border bg-card p-6 transition dark:border-gray-800 dark:bg-gray-900/90 ${
+                        card.href ? `hover:shadow-md ${c.border}` : 'hover:shadow-sm'
+                    }`
+                    if (editMode && onSelectCard) {
                         return (
-                            <Link
+                            <button
                                 key={i}
-                                href={card.href}
-                                target={isExternal(card.href) ? '_blank' : undefined}
-                                rel={isExternal(card.href) ? 'noopener noreferrer' : undefined}
-                                className={`block ${cls}`}
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation()
+                                    onSelectCard(i)
+                                }}
+                                className={`block h-full w-full cursor-pointer text-left ${cls} hover:border-blue-500`}
                             >
                                 {inner}
-                            </Link>
+                            </button>
+                        )
+                    }
+                    if (card.href) {
+                        return (
+                            <SmartActionLink key={i} href={card.href} className={`block h-full ${cls}`}>
+                                {inner}
+                            </SmartActionLink>
                         )
                     }
                     return (
-                        <div key={i} className={cls}>
+                        <div key={i} className={`h-full ${cls}`}>
                             {inner}
                         </div>
                     )
                 })}
+
+                {editMode && onAddCard && (
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation()
+                            onAddCard()
+                        }}
+                        className="flex min-h-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-blue-500/50 bg-blue-500/5 p-6 text-blue-500 transition hover:border-blue-500 hover:bg-blue-500/15"
+                    >
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white shadow">
+                            <Plus className="h-5 w-5" />
+                        </span>
+                        <span className="text-sm font-semibold">Додати картку</span>
+                    </button>
+                )}
             </div>
-        </section>
+        </>
     )
+
+    if (isBand) {
+        return (
+            <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
+                <div className="container mx-auto max-w-[1040px] px-4">{content}</div>
+            </section>
+        )
+    }
+
+    return <section className="my-10">{content}</section>
 }
 
 const BANNER_STYLES: Record<string, { wrap: string; icon: LucideIcon; iconColor: string }> = {
@@ -453,70 +1956,250 @@ function refListId(ref: { id: number | string } | number | string | null | undef
     return String(ref)
 }
 
+export function renderSingleBlock(
+    b: Block,
+    key: string,
+    opts: {
+        linkLists?: Record<string, LinkList>
+        dynamicData?: PageDynamicData
+        fullBleed?: boolean
+        editMode?: boolean
+        onAddCard?: () => void
+        onSelectCard?: (cardIdx: number) => void
+        onDeleteCard?: (cardIdx: number) => void
+        onAddSubItem?: (cardIdx: number) => void
+        onUpdateBlock?: (updated: Block) => void
+    },
+) {
+    switch (b.blockType) {
+        case 'paragraph':
+            return <ParagraphBlock key={key} content={(b as { content: unknown }).content} />
+        case 'heading':
+            return (
+                <HeadingBlock
+                    key={key}
+                    text={(b as { text: string }).text}
+                    level={(b as { level: 'h2' | 'h3' | 'h4' }).level}
+                />
+            )
+        case 'image':
+            return (
+                <ImageBlockComp
+                    key={key}
+                    media={(b as { media?: MediaObject | number | string | null }).media}
+                    externalUrl={(b as { externalUrl?: string }).externalUrl}
+                    caption={(b as { caption?: string }).caption}
+                />
+            )
+        case 'gallery':
+            return (
+                <GalleryBlock
+                    key={key}
+                    images={
+                        (
+                            b as {
+                                images: Array<{
+                                    media?: MediaObject | number | string | null
+                                    externalUrl?: string
+                                    caption?: string
+                                }>
+                            }
+                        ).images
+                    }
+                />
+            )
+        case 'youtube':
+            return (
+                <YoutubeBlock
+                    key={key}
+                    url={(b as { url: string }).url}
+                    caption={(b as { caption?: string }).caption}
+                />
+            )
+        case 'linkList':
+            return (
+                <LinkListBlock
+                    key={key}
+                    title={(b as { title?: string }).title}
+                    links={(b as { links: Array<{ label: string; href: string }> }).links}
+                />
+            )
+        case 'hero':
+            return (
+                <HeroBlock
+                    key={key}
+                    {...(b as Extract<Block, { blockType: 'hero' }>)}
+                    fullBleed={opts.fullBleed}
+                />
+            )
+        case 'documentHub':
+            return (
+                <DocumentHubBlock
+                    key={key}
+                    {...(b as Extract<Block, { blockType: 'documentHub' }>)}
+                    editMode={opts.editMode}
+                    onUpdateTree={
+                        opts.onUpdateBlock
+                            ? (nextTree) =>
+                                  opts.onUpdateBlock!({
+                                      ...b,
+                                      tree: nextTree,
+                                  })
+                            : undefined
+                    }
+                />
+            )
+        case 'sidebarDirectory':
+            return (
+                <SidebarDirectoryBlock
+                    key={key}
+                    {...(b as Extract<Block, { blockType: 'sidebarDirectory' }>)}
+                    editMode={opts.editMode}
+                    onAddTab={opts.onAddCard}
+                    onSelectTab={opts.onSelectCard}
+                    onDeleteTab={opts.onDeleteCard}
+                    onAddSubItem={opts.onAddSubItem}
+                />
+            )
+        case 'expandableCards':
+            return (
+                <ExpandableCardsBlock
+                    key={key}
+                    {...(b as Extract<Block, { blockType: 'expandableCards' }>)}
+                    editMode={opts.editMode}
+                    onAddCard={opts.onAddCard}
+                    onSelectCard={opts.onSelectCard}
+                />
+            )
+        case 'cardGrid':
+            return (
+                <CardGridBlock
+                    key={key}
+                    {...(b as Extract<Block, { blockType: 'cardGrid' }>)}
+                    editMode={opts.editMode}
+                    onAddCard={opts.onAddCard}
+                    onSelectCard={opts.onSelectCard}
+                />
+            )
+        case 'statsCounter':
+            return <StatsCounterBlock key={key} {...(b as Extract<Block, { blockType: 'statsCounter' }>)} />
+        case 'featureSplit':
+            return <FeatureSplitBlock key={key} {...(b as Extract<Block, { blockType: 'featureSplit' }>)} />
+        case 'ctaBanner':
+            return <CTABannerBlock key={key} {...(b as Extract<Block, { blockType: 'ctaBanner' }>)} />
+        case 'testimonials':
+            return <TestimonialsBlock key={key} {...(b as Extract<Block, { blockType: 'testimonials' }>)} />
+        case 'partnersStrip':
+            return <PartnersStripBlock key={key} {...(b as Extract<Block, { blockType: 'partnersStrip' }>)} />
+        case 'contactsSection':
+            return <ContactsSectionBlock key={key} {...(b as Extract<Block, { blockType: 'contactsSection' }>)} />
+        case 'dynamicShowcase':
+            return (
+                <DynamicShowcaseBlock
+                    key={key}
+                    block={b as Extract<Block, { blockType: 'dynamicShowcase' }>}
+                    dynamicData={opts.dynamicData}
+                />
+            )
+        case 'accordionFaq':
+            return (
+                <AccordionFAQBlock
+                    key={key}
+                    {...(b as Extract<Block, { blockType: 'accordionFaq' }>)}
+                    editMode={opts.editMode}
+                    onAddItem={opts.onAddCard}
+                    onSelectItem={opts.onSelectCard}
+                />
+            )
+        case 'mediaTextList':
+            return (
+                <MediaTextListBlock
+                    key={key}
+                    {...(b as Extract<Block, { blockType: 'mediaTextList' }>)}
+                />
+            )
+        case 'infoBanner': {
+            const ib = b as Extract<Block, { blockType: 'infoBanner' }>
+            return <InfoBannerBlock key={key} variant={ib.variant} title={ib.title} content={ib.content} />
+        }
+        case 'linkListRef': {
+            const rb = b as Extract<Block, { blockType: 'linkListRef' }>
+            const id = refListId(rb.linkList)
+            const list = id && opts.linkLists ? opts.linkLists[id] : undefined
+            return <LinkListRefBlock key={key} list={list} showTitle={rb.showTitle} />
+        }
+        default:
+            return null
+    }
+}
+
 export function BlocksRenderer({
     blocks,
     linkLists,
+    dynamicData,
+    mode = 'inline',
 }: {
     blocks: Block[] | null | undefined
     linkLists?: Record<string, LinkList>
+    dynamicData?: PageDynamicData
+    /** 'inline' — усередині вузького контейнера (напр. сторінка новини); 'page' — підтримка повноширинних секцій. */
+    mode?: 'inline' | 'page'
 }) {
     if (!blocks || blocks.length === 0) return null
+
+    if (mode === 'inline') {
+        return (
+            <div className="space-y-4">
+                {blocks.map((b, i) =>
+                    renderSingleBlock(b, `${b.blockType}-${i}`, { linkLists, dynamicData, fullBleed: false }),
+                )}
+            </div>
+        )
+    }
+
+    // У режимі 'page' групуємо послідовні контентні блоки в container max-w-4xl,
+    // а повноширинні секції рендеримо від краю до краю.
+    const groups: Array<{ fullWidth: boolean; items: Array<{ block: Block; index: number }> }> = []
+    blocks.forEach((block, index) => {
+        const fw = isFullWidthBlock(block)
+        const prev = groups[groups.length - 1]
+        if (prev && prev.fullWidth === fw) {
+            prev.items.push({ block, index })
+        } else {
+            groups.push({ fullWidth: fw, items: [{ block, index }] })
+        }
+    })
+
     return (
-        <div className="space-y-4">
-            {blocks.map((b, i) => {
-                const key = `${b.blockType}-${i}`
-                switch (b.blockType) {
-                    case 'paragraph':
-                        return <ParagraphBlock key={key} content={(b as { content: unknown }).content} />
-                    case 'heading':
-                        return <HeadingBlock key={key} text={(b as { text: string }).text} level={(b as { level: 'h2' | 'h3' | 'h4' }).level} />
-                    case 'image':
-                        return (
-                            <ImageBlockComp
-                                key={key}
-                                media={(b as { media?: MediaObject | number | string | null }).media}
-                                externalUrl={(b as { externalUrl?: string }).externalUrl}
-                                caption={(b as { caption?: string }).caption}
-                            />
-                        )
-                    case 'gallery':
-                        return <GalleryBlock key={key} images={(b as { images: Array<{ media?: MediaObject | number | string | null; externalUrl?: string; caption?: string }> }).images} />
-                    case 'youtube':
-                        return <YoutubeBlock key={key} url={(b as { url: string }).url} caption={(b as { caption?: string }).caption} />
-                    case 'linkList':
-                        return <LinkListBlock key={key} title={(b as { title?: string }).title} links={(b as { links: Array<{ label: string; href: string }> }).links} />
-                    case 'hero': {
-                        const hb = b as Extract<Block, { blockType: 'hero' }>
-                        return (
-                            <HeroBlock
-                                key={key}
-                                variant={hb.variant}
-                                title={hb.title}
-                                subtitle={hb.subtitle}
-                                accentColor={hb.accentColor}
-                                backgroundImage={hb.backgroundImage}
-                                ctaLabel={hb.ctaLabel}
-                                ctaHref={hb.ctaHref}
-                            />
-                        )
-                    }
-                    case 'cardGrid': {
-                        const cb = b as Extract<Block, { blockType: 'cardGrid' }>
-                        return <CardGridBlock key={key} title={cb.title} description={cb.description} columns={cb.columns} cards={cb.cards} />
-                    }
-                    case 'infoBanner': {
-                        const ib = b as Extract<Block, { blockType: 'infoBanner' }>
-                        return <InfoBannerBlock key={key} variant={ib.variant} title={ib.title} content={ib.content} />
-                    }
-                    case 'linkListRef': {
-                        const rb = b as Extract<Block, { blockType: 'linkListRef' }>
-                        const id = refListId(rb.linkList)
-                        const list = id && linkLists ? linkLists[id] : undefined
-                        return <LinkListRefBlock key={key} list={list} showTitle={rb.showTitle} />
-                    }
-                    default:
-                        return null
+        <div>
+            {groups.map((group, gIdx) => {
+                if (group.fullWidth) {
+                    return (
+                        <div key={`fw-${gIdx}`}>
+                            {group.items.map(({ block, index }) =>
+                                renderSingleBlock(block, `${block.blockType}-${index}`, {
+                                    linkLists,
+                                    dynamicData,
+                                    fullBleed: true,
+                                }),
+                            )}
+                        </div>
+                    )
                 }
+
+                return (
+                    <section key={`prose-${gIdx}`} className="py-10 md:py-14">
+                        <div className="container mx-auto max-w-4xl space-y-6 px-4">
+                            {group.items.map(({ block, index }) =>
+                                renderSingleBlock(block, `${block.blockType}-${index}`, {
+                                    linkLists,
+                                    dynamicData,
+                                    fullBleed: false,
+                                }),
+                            )}
+                        </div>
+                    </section>
+                )
             })}
         </div>
     )

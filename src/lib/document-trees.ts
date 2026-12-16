@@ -8,6 +8,7 @@ export type TreeNode = {
     title: string
     isFolder: boolean
     fileUrl: string | null
+    tag?: string
     children: TreeNode[]
 }
 
@@ -19,7 +20,17 @@ export type DocumentTree = {
     items: TreeNode[]
 }
 
-type RawRef = { id: number | string; url?: string | null; filename?: string | null } | number | string | null | undefined
+type RawRef =
+    | {
+          id: number | string
+          url?: string | null
+          filename?: string | null
+          mimeType?: string | null
+      }
+    | number
+    | string
+    | null
+    | undefined
 
 type RawNode = {
     id: number | string
@@ -37,10 +48,31 @@ function parentId(p: RawRef): number | string | null {
     return p
 }
 
+function inferTagFromDoc(filename?: string | null, mimeType?: string | null): string | undefined {
+    const ext = (filename || '').toLowerCase().split('.').pop() || ''
+    const mime = (mimeType || '').toLowerCase()
+    if (ext === 'xlsx' || ext === 'xls' || mime.includes('excel') || mime.includes('spreadsheet')) {
+        return 'Excel'
+    }
+    if (ext === 'pptx' || ext === 'ppt' || mime.includes('powerpoint') || mime.includes('presentation')) {
+        return 'PPT'
+    }
+    if (ext === 'docx' || ext === 'doc' || mime.includes('word')) {
+        return 'Word'
+    }
+    if (ext === 'pdf' || mime === 'application/pdf') {
+        return 'PDF'
+    }
+    return undefined
+}
+
 function resolveFileUrl(node: RawNode): string | null {
     if (node.isFolder) return null
-    if (node.targetDoc && typeof node.targetDoc === 'object' && node.targetDoc.url) {
-        return node.targetDoc.url
+    if (node.targetDoc && typeof node.targetDoc === 'object' && node.targetDoc.id != null) {
+        return `/documents/${node.targetDoc.id}`
+    }
+    if (typeof node.targetDoc === 'number' || (typeof node.targetDoc === 'string' && node.targetDoc.trim())) {
+        return `/documents/${node.targetDoc}`
     }
     if (node.targetUrl && node.targetUrl.trim()) return node.targetUrl.trim()
     return null
@@ -58,13 +90,21 @@ function buildTree(rawNodes: RawNode[]): TreeNode[] {
 
     function pack(parent: number | string | null): TreeNode[] {
         const kids = byParent.get(parent) ?? []
-        return kids.map((n) => ({
-            id: n.id,
-            title: n.title,
-            isFolder: Boolean(n.isFolder),
-            fileUrl: resolveFileUrl(n),
-            children: n.isFolder ? pack(n.id) : [],
-        }))
+        return kids.map((n) => {
+            const docObj =
+                n.targetDoc && typeof n.targetDoc === 'object' ? n.targetDoc : undefined
+            const tag = docObj
+                ? inferTagFromDoc(docObj.filename, docObj.mimeType)
+                : undefined
+            return {
+                id: n.id,
+                title: n.title,
+                isFolder: Boolean(n.isFolder),
+                fileUrl: resolveFileUrl(n),
+                ...(tag ? { tag } : {}),
+                children: n.isFolder ? pack(n.id) : [],
+            }
+        })
     }
 
     return pack(null)

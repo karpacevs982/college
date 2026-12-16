@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import {
   BookOpen,
   Download,
@@ -16,7 +17,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BackLink } from "@/components/common/BackLink/BackLink";
 
-export default function InfoBookletPage() {
+export default async function InfoBookletPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('entrants/information-booklet', searchParams);
+  if (cmsOverride) return cmsOverride;
   const booklet = {
     title: "Інформаційний буклет для вступників",
     subtitle: "Все, що потрібно знати про вступ до коледжу",

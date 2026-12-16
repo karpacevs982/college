@@ -27,6 +27,29 @@ export interface CourseDetailData extends CourseCardData {
     fundingNote: string | null
 }
 
+/** Повні редаговані дані спеціальності для візуального редактора /courses?edit=true. */
+export interface EditableCourse {
+    id: number
+    slug: string
+    code: string
+    title: string
+    level: CourseLevel
+    forms: CourseForm[]
+    category: CourseCategory
+    order: number
+    excerpt: string
+    about: string
+    whatYouLearn: string[]
+    careers: string[]
+    duration: string
+    admission: string
+    funding: {
+        budget: boolean
+        contract: boolean
+        note: string
+    }
+}
+
 /** @deprecated Легасі-тип захардкоджених курсів (src/lib/courses.ts). Видалити після підтвердження міграції в CMS. */
 export interface ICourse {
     id: string

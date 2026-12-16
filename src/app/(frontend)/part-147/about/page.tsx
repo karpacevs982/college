@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { BackLink } from "@/components/common/BackLink/BackLink";
 import {
   Award,
@@ -10,7 +11,9 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-export default function AboutPart147Page() {
+export default async function AboutPart147Page({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('part-147/about', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-950 py-16 md:py-24">
       <BackLink href="/part-147" />

@@ -18,17 +18,17 @@ const NavItem = ({ label, href, onClick }: NavItemProps) => {
       href={href}
       onClick={onClick}
       className={clsx(
-        "relative inline-block text-[0.65rem] lg:text-[0.75rem] xl:text-[0.8rem] font-medium transition-colors group",
+        "relative inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs xl:text-[13px] font-medium transition-all duration-200 group",
         isActive
-          ? "text-primary"
-          : "text-muted-foreground hover:text-foreground",
+          ? "bg-primary/10 text-primary"
+          : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
       )}
     >
       {label}
       <span
         className={clsx(
-          "absolute left-1/2 -bottom-1 h-0.5 -translate-x-1/2 transition-all duration-300 ease-out",
-          isActive ? "w-full bg-primary" : "w-0 bg-primary group-hover:w-full",
+          "absolute left-2.5 right-2.5 bottom-0.5 h-0.5 rounded-full transition-all duration-300 ease-out",
+          isActive ? "scale-x-100 bg-primary" : "scale-x-0 bg-primary group-hover:scale-x-100",
         )}
       />
     </Link>

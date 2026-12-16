@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import Image from "next/image"
 import { Award, Calendar, FileCheck, Shield, ZoomIn, Download, CheckCircle2 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -6,7 +7,9 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import { BackLink } from "@/components/common/BackLink/BackLink"
 
-export default function CertificatesPage() {
+export default async function CertificatesPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('part-147/certification', searchParams);
+  if (cmsOverride) return cmsOverride;
   const certificates = [
     {
       id: 1,

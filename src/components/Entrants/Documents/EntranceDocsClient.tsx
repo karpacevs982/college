@@ -1,36 +1,43 @@
-"use client";
+'use client'
 
-import { useState } from "react";
-import useCardScrollAnimation from "@/hooks/cardScrollAnimation";
-import { DocumentSidebar } from "./DocumentSidebar";
-import { DocumentViewer } from "./DocumentViewer";
-import type { TreeNode } from "@/lib/document-trees";
+import { useMemo } from 'react'
+
+import {
+    DocumentDriveExplorer,
+    type DriveNode,
+} from '@/components/documents/DocumentDriveExplorer'
+import type { TreeNode } from '@/lib/document-trees'
 
 interface Props {
-    items: TreeNode[];
+    items: TreeNode[]
+    title?: string
+    description?: string
 }
 
-export function EntranceDocsClient({ items }: Props) {
-    useCardScrollAnimation();
-    const [selectedDocument, setSelectedDocument] = useState<string | null>(null);
-    const [selectedTitle, setSelectedTitle] = useState<string>("");
+function mapTreeNodes(items: TreeNode[]): DriveNode[] {
+    return items.map((item) => ({
+        id: String(item.id),
+        title: item.title,
+        isFolder: item.isFolder,
+        href: item.fileUrl,
+        ...(item.tag ? { tag: item.tag } : {}),
+        children: item.isFolder ? mapTreeNodes(item.children) : undefined,
+    }))
+}
 
-    const handleDocumentSelect = (fileUrl: string, title: string) => {
-        setSelectedDocument(fileUrl);
-        setSelectedTitle(title);
-    };
+export function EntranceDocsClient({ items, title, description }: Props) {
+    const driveNodes = useMemo(() => mapTreeNodes(items), [items])
 
     return (
-        <div
-            className="grid lg:grid-cols-[380px_1fr] gap-6 animation-card"
-            data-id="2"
-        >
-            <DocumentSidebar
-                documents={items}
-                selectedDocument={selectedDocument}
-                onDocumentSelect={handleDocumentSelect}
-            />
-            <DocumentViewer pdfUrl={selectedDocument} title={selectedTitle} />
-        </div>
-    );
+        <DocumentDriveExplorer
+            title={title || 'Вступ 2025'}
+            description={
+                description ||
+                'Оберіть потрібний розділ або скористайтеся пошуком, щоб відкрити документи для перегляду.'
+            }
+            rootLabel={title || 'Вступ 2025'}
+            nodes={driveNodes}
+            showSearch
+        />
+    )
 }

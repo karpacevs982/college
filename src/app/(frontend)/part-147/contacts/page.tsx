@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Mail, MapPin, Phone, Train, Bus } from "lucide-react";
 import {
   Card,
@@ -8,7 +9,9 @@ import {
 } from "@/components/ui/card";
 import { BackLink } from "@/components/common/BackLink/BackLink";
 
-export default function ContactsPage() {
+export default async function ContactsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('part-147/contacts', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gray-50 dark:bg-gray-900 py-16 md:py-24">
       <BackLink href="/part-147" />

@@ -12,6 +12,7 @@ export const Courses: CollectionConfig = {
     admin: {
         useAsTitle: 'title',
         defaultColumns: ['title', 'code', 'level', 'category', 'order'],
+        group: 'Контент',
         description:
             'Спеціальності коледжу для сторінки /courses. Одна картка = спеціальність + рівень освіти (форми навчання — всередині).',
     },

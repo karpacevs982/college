@@ -1,6 +1,13 @@
 import type { CollectionConfig } from 'payload'
 
+import { AccordionFAQ } from '../blocks/AccordionFAQ'
 import { CardGrid } from '../blocks/CardGrid'
+import { ContactsSection } from '../blocks/ContactsSection'
+import { CTABanner } from '../blocks/CTABanner'
+import { DocumentHub } from '../blocks/DocumentHub'
+import { DynamicShowcase } from '../blocks/DynamicShowcase'
+import { ExpandableCards } from '../blocks/ExpandableCards'
+import { FeatureSplit } from '../blocks/FeatureSplit'
 import { Gallery } from '../blocks/Gallery'
 import { Heading } from '../blocks/Heading'
 import { Hero } from '../blocks/Hero'
@@ -8,21 +15,18 @@ import { ImageBlock } from '../blocks/ImageBlock'
 import { InfoBanner } from '../blocks/InfoBanner'
 import { LinkList } from '../blocks/LinkList'
 import { LinkListRef } from '../blocks/LinkListRef'
+import { MediaTextList } from '../blocks/MediaTextList'
 import { Paragraph } from '../blocks/Paragraph'
+import { PartnersStrip } from '../blocks/PartnersStrip'
+import { SidebarDirectory } from '../blocks/SidebarDirectory'
+import { StatsCounter } from '../blocks/StatsCounter'
+import { Testimonials } from '../blocks/Testimonials'
 import { Youtube } from '../blocks/Youtube'
+import { normalizePageSlug } from '../lib/page-slug'
 
-function slugify(input: string): string {
-    return input
-        .toLowerCase()
-        .trim()
-        .replace(/['"`]/g, '')
-        .replace(/[^a-z0-9Ѐ-ӿ]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-}
-
-// Колекція "Сторінки" — no-code page-builder. Slug колекції лишається 'articles'
-// для сумісності з наявною таблицею на проді та звʼязком LinkLists.targetArticle.
-// Публічний роут: /articles/<slug>.
+// Колекція "Сторінки" — універсальний no-code page-builder для всього сайту.
+// Slug колекції лишається 'articles' для сумісності з БД та LinkLists.targetArticle.
+// Підтримує Головну сторінку (slug: 'home' -> '/') та вкладені URL (напр. 'students/new-page' -> '/students/new-page').
 export const Articles: CollectionConfig = {
     slug: 'articles',
     labels: {
@@ -34,7 +38,8 @@ export const Articles: CollectionConfig = {
     },
     admin: {
         useAsTitle: 'title',
-        defaultColumns: ['title', 'slug', '_status'],
+        defaultColumns: ['title', 'slug', 'layoutMode', '_status'],
+        group: 'Контент',
     },
     versions: {
         drafts: true,
@@ -53,6 +58,21 @@ export const Articles: CollectionConfig = {
             },
         },
         {
+            name: 'layoutMode',
+            type: 'select',
+            defaultValue: 'standard',
+            required: true,
+            label: 'Макет сторінки',
+            options: [
+                { label: 'Стандартна сторінка (крихти + авто-заголовок)', value: 'standard' },
+                { label: 'Лендінг / На всю ширину (секції від краю до краю)', value: 'landing' },
+            ],
+            admin: {
+                position: 'sidebar',
+                description: '«Лендінг» — для Головної, «Про нас» та повноширинних сторінок без хлібних крихт.',
+            },
+        },
+        {
             name: 'title',
             type: 'text',
             required: true,
@@ -64,15 +84,18 @@ export const Articles: CollectionConfig = {
             required: true,
             unique: true,
             index: true,
-            label: 'Slug',
+            label: 'URL-шлях (Slug)',
             admin: {
-                description: 'URL-частина: /articles/<slug>. Якщо лишити пустим — згенерується із заголовка.',
+                description:
+                    'Для Головної вкажіть "home" (або "/"). Можна створювати вкладені шляхи: напр. "about-us" або "students/new-page". Якщо пусто — згенерується із заголовка.',
             },
             hooks: {
                 beforeValidate: [
                     ({ value, data }) => {
-                        if (value && typeof value === 'string' && value.trim()) return value
-                        if (data?.title) return slugify(String(data.title))
+                        if (value && typeof value === 'string' && value.trim()) {
+                            return normalizePageSlug(value)
+                        }
+                        if (data?.title) return normalizePageSlug(String(data.title))
                         return value
                     },
                 ],
@@ -86,7 +109,7 @@ export const Articles: CollectionConfig = {
             label: 'Батьківська сторінка',
             admin: {
                 position: 'sidebar',
-                description: 'Необовʼязково. Для breadcrumbs (хлібних крихт). URL лишається пласким /articles/<slug>.',
+                description: 'Необовʼязково. Для хлібних крихт (breadcrumbs) на стандартних сторінках.',
             },
         },
         {
@@ -129,8 +152,31 @@ export const Articles: CollectionConfig = {
         {
             name: 'content',
             type: 'blocks',
-            label: 'Контент',
-            blocks: [Hero, Paragraph, Heading, ImageBlock, Gallery, Youtube, CardGrid, InfoBanner, LinkList, LinkListRef],
+            label: 'Контент сторінки (блоки)',
+            blocks: [
+                Hero,
+                DocumentHub,
+                SidebarDirectory,
+                ExpandableCards,
+                StatsCounter,
+                FeatureSplit,
+                CardGrid,
+                CTABanner,
+                DynamicShowcase,
+                ContactsSection,
+                Testimonials,
+                PartnersStrip,
+                AccordionFAQ,
+                MediaTextList,
+                Heading,
+                Paragraph,
+                InfoBanner,
+                ImageBlock,
+                Gallery,
+                Youtube,
+                LinkList,
+                LinkListRef,
+            ],
         },
         {
             name: 'seo',

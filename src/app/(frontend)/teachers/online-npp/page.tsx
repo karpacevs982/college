@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Metadata } from "next";
 import { BackLink } from "@/components/common/BackLink/BackLink";
 import { PageTitle } from "@/components/common/PageTitle/PageTitle";
@@ -44,7 +45,9 @@ export const metadata: Metadata = {
     "Онлайн-курс «Цифрові інструменти Google для ЗВО та ЗФПО» — лекції та матеріали для навчально-педагогічних працівників.",
 };
 
-export default function OnlineNppPage() {
+export default async function OnlineNppPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('teachers/online-npp', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gray-50 py-16 md:py-24 dark:bg-gray-900">
       <div className="container mx-auto max-w-3xl space-y-8">

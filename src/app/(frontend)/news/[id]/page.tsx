@@ -1,11 +1,10 @@
 import Link from "next/link"
-import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
-    getPayloadNewsById,
+    getPayloadNewsByIdOrSlug,
     getPayloadPublishedNews,
-    extractPayloadCoverUrl,
+    getPayloadAllEditableNews,
     payloadDocToCardItem,
 } from "@/lib/payload-news"
 import { BlocksRenderer } from "@/components/news/BlocksRenderer"
@@ -13,20 +12,34 @@ import { ArrowLeft, Calendar } from "lucide-react"
 import { notFound } from "next/navigation"
 import { NewsCard } from "@/components/common/NewsCard/NewsCard"
 import { ShareButton } from "@/components/news/ShareButton"
+import { isAuthenticatedAdmin } from "@/components/cms/CmsPageView"
+import { NewsVisualEditor } from "@/components/cms/NewsVisualEditor"
 
 export const dynamic = "force-dynamic"
 
 type Props = {
     params: Promise<{ id: string }>
+    searchParams: Promise<{ edit?: string }>
 }
 
-export default async function NewsDetailPage({ params }: Props) {
+export default async function NewsDetailPage({ params, searchParams }: Props) {
     const { id } = await params
-    const numericId = Number(id)
-    if (!Number.isFinite(numericId)) notFound()
+    const sp = await searchParams
+    const isAdminEdit = sp.edit === 'true' ? await isAuthenticatedAdmin() : false
 
-    const doc = await getPayloadNewsById(numericId)
+    const doc = await getPayloadNewsByIdOrSlug(id, isAdminEdit)
     if (!doc) notFound()
+
+    if (isAdminEdit) {
+        const allNews = await getPayloadAllEditableNews()
+        return (
+            <NewsVisualEditor
+                initialNews={allNews}
+                initialEditId={Number((doc as { id: number | string }).id)}
+                returnHref={`/news/${id}`}
+            />
+        )
+    }
 
     const title = String(doc.title ?? '')
     const dateRaw = doc.publishedAt ? String(doc.publishedAt) : new Date().toISOString()
@@ -34,7 +47,6 @@ export default async function NewsDetailPage({ params }: Props) {
         ? (doc.tags as Array<{ tag: string }>).map((t) => t.tag).filter(Boolean)
         : []
     const tagsLabel = tagsArr.join(' · ')
-    const coverUrl = extractPayloadCoverUrl(doc.coverImage, 'feature')
     const blocks = (doc.content ?? []) as Parameters<typeof BlocksRenderer>[0]['blocks']
 
     const recent = await getPayloadPublishedNews(4)
@@ -81,24 +93,7 @@ export default async function NewsDetailPage({ params }: Props) {
                 </div>
             </section>
 
-            {coverUrl && (
-                <section className="pb-4">
-                    <div className="container max-w-4xl mx-auto">
-                        <div className="relative aspect-video overflow-hidden rounded-xl bg-muted">
-                            <Image
-                                src={coverUrl}
-                                alt={title}
-                                fill
-                                priority
-                                sizes="(min-width: 896px) 896px, 100vw"
-                                className="object-cover"
-                            />
-                        </div>
-                    </div>
-                </section>
-            )}
-
-            <section className="py-12 dark:bg-blue-900/10">
+            <section className="pt-2 pb-12 dark:bg-blue-900/10">
                 <div className="container max-w-4xl mx-auto">
                     <BlocksRenderer blocks={blocks} />
                 </div>

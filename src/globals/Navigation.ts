@@ -5,6 +5,9 @@ import type { GlobalConfig } from 'payload'
 export const Navigation: GlobalConfig = {
     slug: 'navigation',
     label: 'Навігація (меню)',
+    admin: {
+        group: 'Налаштування сайту',
+    },
     access: {
         read: () => true,
     },

@@ -15,6 +15,7 @@ export const Media: CollectionConfig = {
     },
     admin: {
         useAsTitle: 'alt',
+        group: 'Файли та документи',
     },
     fields: [
         {

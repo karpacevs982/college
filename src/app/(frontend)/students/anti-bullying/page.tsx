@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Metadata } from "next";
 import { AntiBullyingPage } from "@/components/Students/AntiBullying";
 import { BackLink } from "@/components/common/BackLink/BackLink";
@@ -18,7 +19,9 @@ export const metadata: Metadata = {
   ],
 };
 
-export default function AntiBullyingRoute() {
+export default async function AntiBullyingRoute({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('students/anti-bullying', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gray-50 py-16 md:py-24 dark:bg-gray-900">
       <div className="container mx-auto space-y-8">

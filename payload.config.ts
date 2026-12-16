@@ -16,7 +16,9 @@ import { Media } from './src/collections/Media'
 import { News } from './src/collections/News'
 import { TreeNodes } from './src/collections/TreeNodes'
 import { Users } from './src/collections/Users'
+import { Footer } from './src/globals/Footer'
 import { Navigation } from './src/globals/Navigation'
+import { pageSlugToHref } from './src/lib/page-slug'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -38,11 +40,19 @@ export default buildConfig({
     secret: process.env.PAYLOAD_SECRET || 'CHANGE_ME_BEFORE_PROD',
     admin: {
         user: Users.slug,
+        suppressHydrationWarning: true,
+        components: {
+            beforeNavLinks: ['@/components/cms/AdminNavSiteLink#AdminNavSiteLink'],
+            afterNavLinks: ['@/components/cms/AdminNavSiteLink#AdminNavFooter'],
+            beforeDashboard: ['@/components/cms/AdminSiteHub#AdminSiteHub'],
+        },
         livePreview: {
             // Відносний URL → працює і в dev, і на проді без env. Можна задати
             // NEXT_PUBLIC_SERVER_URL, щоб зробити абсолютним.
-            url: ({ data }) =>
-                `${process.env.NEXT_PUBLIC_SERVER_URL || ''}/${data?.slug ?? ''}?preview=true`,
+            url: ({ data }) => {
+                const path = pageSlugToHref(typeof data?.slug === 'string' ? data.slug : '')
+                return `${process.env.NEXT_PUBLIC_SERVER_URL || ''}${path}?preview=true`
+            },
             collections: ['articles'],
             breakpoints: [
                 { label: 'Телефон', name: 'mobile', width: 390, height: 844 },
@@ -55,8 +65,8 @@ export default buildConfig({
         supportedLanguages: { uk, en },
         fallbackLanguage: 'uk',
     },
-    collections: [Users, Media, News, Documents, Articles, LinkLists, DocumentTrees, TreeNodes, Courses],
-    globals: [Navigation],
+    collections: [News, Articles, Courses, Documents, Media, DocumentTrees, TreeNodes, LinkLists, Users],
+    globals: [Navigation, Footer],
     editor: lexicalEditor({}),
     db,
     typescript: {

@@ -102,6 +102,21 @@ export const ICON_OPTIONS = [
     { label: 'Літак — Plane', value: 'Plane' },
     { label: 'Вантажівка — Truck', value: 'Truck' },
     { label: 'Монітор — Monitor', value: 'Monitor' },
+    { label: 'Ноутбук — Laptop', value: 'Laptop' },
     { label: 'Рукостискання — Handshake', value: 'Handshake' },
     { label: 'Мета — Target', value: 'Target' },
+    { label: 'Галочка — CheckCircle2', value: 'CheckCircle2' },
+    { label: 'Wi-Fi — Wifi', value: 'Wifi' },
+    { label: 'Їдальня — Utensils', value: 'Utensils' },
+    { label: 'Музика/культура — Music', value: 'Music' },
+    { label: 'Валюта/ціна — DollarSign', value: 'DollarSign' },
+    { label: 'Повідомлення — MessageSquare', value: 'MessageSquare' },
+    { label: 'Питання — HelpCircle', value: 'HelpCircle' },
+    { label: 'Іскри — Sparkles', value: 'Sparkles' },
+]
+
+export const SECTION_BG_OPTIONS = [
+    { label: 'Стандартний (білий / темний)', value: 'default' },
+    { label: 'Приглушений (світло-сірий / напівтон)', value: 'muted' },
+    { label: 'Прозорий (всередині контейнера)', value: 'transparent' },
 ]

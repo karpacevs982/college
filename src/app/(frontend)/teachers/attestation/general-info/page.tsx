@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Metadata } from "next";
 import { BackLink } from "@/components/common/BackLink/BackLink";
 import { PageTitle } from "@/components/common/PageTitle/PageTitle";
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
     "Загальна інформація про атестацію педагогічних працівників Криворізького фахового коледжу НАУ.",
 };
 
-export default function GeneralInfoPage() {
+export default async function GeneralInfoPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('teachers/attestation/general-info', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gray-50 py-16 md:py-24 dark:bg-gray-900">
       <div className="container mx-auto max-w-4xl space-y-8">

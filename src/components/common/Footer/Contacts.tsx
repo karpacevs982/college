@@ -1,44 +1,65 @@
 import React from "react";
-import { address_href } from "@/lib/utils";
+import { DEFAULT_FOOTER } from "@/lib/footer-types";
 
-export const Contacts = () => {
+type ContactsProps = {
+  title?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  addressUrl?: string;
+  email?: string;
+  phone?: string;
+};
+
+export const Contacts = ({
+  title = DEFAULT_FOOTER.contactsTitle,
+  addressLine1 = DEFAULT_FOOTER.addressLine1,
+  addressLine2 = DEFAULT_FOOTER.addressLine2,
+  addressUrl = DEFAULT_FOOTER.addressUrl,
+  email = DEFAULT_FOOTER.email,
+  phone = DEFAULT_FOOTER.phone,
+}: ContactsProps) => {
+  const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : "";
+
+  const renderAddressLine = (text: string) => {
+    if (addressUrl) {
+      return (
+        <a
+          href={addressUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block text-sm text-muted-foreground transition-colors duration-300 hover:text-blue-600"
+        >
+          {text}
+        </a>
+      );
+    }
+    return <span className="block text-sm text-muted-foreground">{text}</span>;
+  };
+
   return (
     <div>
       <h4 className="mb-4 text-sm font-semibold uppercase tracking-wider">
-        Контакти
+        {title}
       </h4>
-      <address className="not-italic">
-        <a
-          href={address_href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sm text-muted-foreground transition-colors duration-300 hover:text-blue-600"
-        >
-          вулиця Олега Антонова, 1
-        </a>
-        <br />
-        <a
-          href={address_href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sm text-muted-foreground transition-colors duration-300 hover:text-blue-600"
-        >
-          Кривий Ріг, 50024
-        </a>
-        <br />
-        <a
-          href="mailto:pochta@krfk.kai.edu.ua"
-          className="mt-2 text-sm text-muted-foreground transition-colors duration-300 hover:text-blue-600"
-        >
-          pochta@krfk.kai.edu.ua
-        </a>
-        <br />
-        <a
-          href="tel:+380678241414"
-          className="text-sm text-muted-foreground transition-colors duration-300 hover:text-blue-600"
-        >
-          067-824-14-14
-        </a>
+      <address className="not-italic space-y-1">
+        {addressLine1 && renderAddressLine(addressLine1)}
+        {addressLine2 && renderAddressLine(addressLine2)}
+        {email && (
+          <a
+            href={`mailto:${email}`}
+            className="mt-2 block text-sm text-muted-foreground transition-colors duration-300 hover:text-blue-600"
+          >
+            {email}
+          </a>
+        )}
+        {phone && (
+          <a
+            href={telHref}
+            className="block text-sm text-muted-foreground transition-colors duration-300 hover:text-blue-600"
+          >
+            {phone}
+          </a>
+        )}
       </address>
     </div>
   );

@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/common/BackLink/BackLink";
@@ -15,7 +16,9 @@ export const metadata: Metadata = {
     "Міністерство освіти і науки України про атестацію педагогічних працівників (листи, накази).",
 };
 
-export default async function MonPage() {
+export default async function MonPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('teachers/attestation/mon', searchParams);
+  if (cmsOverride) return cmsOverride;
   const list = await getLinkListBySlug("attestation-mon");
   if (!list) notFound();
 

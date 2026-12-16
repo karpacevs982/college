@@ -16,6 +16,44 @@ function slugify(input: string): string {
         .replace(/^-+|-+$/g, '')
 }
 
+function unwrapMediaId(value: unknown): number | null {
+    if (value == null) return null
+    if (typeof value === 'object' && 'id' in value) {
+        const n = Number((value as { id?: unknown }).id)
+        return Number.isFinite(n) && n > 0 ? n : null
+    }
+    const n = Number(value)
+    return Number.isFinite(n) && n > 0 ? n : null
+}
+
+function extractNewsMediaIds(data: Record<string, unknown> | undefined): number[] {
+    if (!data) return []
+    const ids = new Set<number>()
+
+    const coverId = unwrapMediaId(data.coverImage)
+    if (coverId) ids.add(coverId)
+
+    const content = data.content
+    if (Array.isArray(content)) {
+        for (const raw of content) {
+            if (!raw || typeof raw !== 'object') continue
+            const block = raw as Record<string, unknown>
+            if (block.blockType === 'image') {
+                const id = unwrapMediaId(block.media)
+                if (id) ids.add(id)
+            } else if (block.blockType === 'gallery' && Array.isArray(block.images)) {
+                for (const item of block.images) {
+                    if (!item || typeof item !== 'object') continue
+                    const id = unwrapMediaId((item as Record<string, unknown>).media)
+                    if (id) ids.add(id)
+                }
+            }
+        }
+    }
+
+    return Array.from(ids)
+}
+
 export const News: CollectionConfig = {
     slug: 'news',
     labels: {
@@ -28,6 +66,7 @@ export const News: CollectionConfig = {
     admin: {
         useAsTitle: 'title',
         defaultColumns: ['title', 'publishedAt', '_status'],
+        group: 'Контент',
     },
     versions: {
         drafts: true,
@@ -43,6 +82,15 @@ export const News: CollectionConfig = {
                 position: 'sidebar',
                 readOnly: true,
                 description: 'Оригінальний ID новини зі старої системи (заповнюється тільки при міграції).',
+            },
+        },
+        {
+            name: 'fileImporter',
+            type: 'ui',
+            admin: {
+                components: {
+                    Field: '@/components/cms/AdminNewsImportField#AdminNewsImportField',
+                },
             },
         },
         {
@@ -106,7 +154,20 @@ export const News: CollectionConfig = {
             name: 'coverImage',
             type: 'upload',
             relationTo: 'media',
-            label: 'Головне зображення',
+            label: 'Зображення банера',
+            admin: {
+                description:
+                    'Використовується лише як обкладинка/банер у списку новин (всередині відкритої новини не показується).',
+            },
+            filterOptions: ({ data }) => {
+                const ids = extractNewsMediaIds(data as Record<string, unknown> | undefined)
+                if (ids.length === 0) return true
+                return {
+                    id: {
+                        in: ids,
+                    },
+                }
+            },
         },
         {
             name: 'content',

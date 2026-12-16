@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/common/BackLink/BackLink";
@@ -15,7 +16,9 @@ export const metadata: Metadata = {
     "Накази щодо атестації педагогічних (науково-педагогічних) працівників.",
 };
 
-export default async function OrdersPage() {
+export default async function OrdersPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('teachers/attestation/orders', searchParams);
+  if (cmsOverride) return cmsOverride;
   const list = await getLinkListBySlug("attestation-orders");
   if (!list) notFound();
 

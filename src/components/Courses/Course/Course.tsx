@@ -16,11 +16,12 @@ const Course = ({ course }: { course: CourseCardData }) => {
   const IconComponent = CATEGORY_ICONS[course.category];
   return (
     <Link href={`/courses/${course.slug}`} className="block h-full">
-      <Card className="group relative overflow-hidden transition-all hover:shadow-lg hover:-translate-y-1 hover:border-blue-300 dark:hover:border-blue-700 h-full flex flex-col">
+      <Card className="group relative flex h-full flex-col overflow-hidden rounded-2xl border-border/70 bg-card transition-all duration-300 hover:-translate-y-1.5 hover:border-blue-400/70 hover:shadow-xl hover:shadow-blue-500/5 dark:hover:border-blue-500/50">
+        <div className="h-1 w-full bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-400 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         <CardHeader className="flex-1">
           <div className="flex items-start justify-between pb-4">
-            <div className="rounded-full bg-blue-100 dark:bg-blue-900 p-3 group-hover:bg-blue-200 dark:group-hover:bg-blue-800 transition-colors">
-              <IconComponent className="h-6 w-6 text-blue-600 dark:text-blue-300" />
+            <div className="rounded-xl bg-blue-50 p-3 ring-1 ring-blue-100 transition-colors group-hover:bg-blue-100 dark:bg-blue-950/70 dark:ring-blue-800/60 dark:group-hover:bg-blue-900/80">
+              <IconComponent className="h-6 w-6 text-blue-600 dark:text-blue-400" />
             </div>
             <Badge
               variant="outline"

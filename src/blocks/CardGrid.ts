@@ -1,6 +1,6 @@
 import type { Block } from 'payload'
 
-import { COLOR_OPTIONS, ICON_OPTIONS } from './shared-options'
+import { COLOR_OPTIONS, ICON_OPTIONS, SECTION_BG_OPTIONS } from './shared-options'
 
 export const CardGrid: Block = {
     slug: 'cardGrid',
@@ -9,6 +9,31 @@ export const CardGrid: Block = {
         plural: 'Сітки карток',
     },
     fields: [
+        {
+            type: 'row',
+            fields: [
+                {
+                    name: 'sectionIcon',
+                    type: 'select',
+                    label: 'Іконка заголовка секції',
+                    options: ICON_OPTIONS,
+                },
+                {
+                    name: 'sectionColor',
+                    type: 'select',
+                    label: 'Колір іконки секції',
+                    defaultValue: 'blue',
+                    options: COLOR_OPTIONS,
+                },
+                {
+                    name: 'background',
+                    type: 'select',
+                    label: 'Фон секції',
+                    defaultValue: 'transparent',
+                    options: SECTION_BG_OPTIONS,
+                },
+            ],
+        },
         {
             name: 'title',
             type: 'text',
@@ -25,6 +50,7 @@ export const CardGrid: Block = {
             label: 'Колонок',
             defaultValue: '3',
             options: [
+                { label: '1 (на всю ширину блоку)', value: '1' },
                 { label: '2', value: '2' },
                 { label: '3', value: '3' },
                 { label: '4', value: '4' },
@@ -49,17 +75,36 @@ export const CardGrid: Block = {
                     label: 'Опис',
                 },
                 {
-                    name: 'icon',
-                    type: 'select',
-                    label: 'Іконка',
-                    options: ICON_OPTIONS,
+                    type: 'row',
+                    fields: [
+                        {
+                            name: 'icon',
+                            type: 'select',
+                            label: 'Іконка',
+                            options: ICON_OPTIONS,
+                        },
+                        {
+                            name: 'color',
+                            type: 'select',
+                            label: 'Колір',
+                            defaultValue: 'blue',
+                            options: COLOR_OPTIONS,
+                        },
+                    ],
                 },
                 {
-                    name: 'color',
-                    type: 'select',
-                    label: 'Колір',
-                    defaultValue: 'blue',
-                    options: COLOR_OPTIONS,
+                    name: 'bullets',
+                    type: 'array',
+                    label: 'Пункти списку (необов’язково)',
+                    labels: { singular: 'Пункт', plural: 'Пункти' },
+                    fields: [
+                        {
+                            name: 'text',
+                            type: 'text',
+                            required: true,
+                            label: 'Текст пункту',
+                        },
+                    ],
                 },
                 {
                     name: 'href',

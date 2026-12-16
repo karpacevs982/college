@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { AnimatedCounter } from "@/components/animated-counter"
 import { LazySection } from "@/components/lazy-section"
 import { Card, CardContent } from "@/components/ui/card"
@@ -18,7 +19,9 @@ import {
   ExternalLink,
 } from "lucide-react"
 
-export default function AdmissionsPage() {
+export default async function AdmissionsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('admitions', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <>
       {/* Hero Section */}

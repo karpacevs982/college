@@ -22,6 +22,7 @@ export const DocumentTrees: CollectionConfig = {
     admin: {
         useAsTitle: 'title',
         defaultColumns: ['title', 'slug'],
+        group: 'Файли та документи',
     },
     fields: [
         {

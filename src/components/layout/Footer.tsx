@@ -2,31 +2,50 @@ import React from "react";
 
 import { Socials } from "../common/Footer/Socials";
 import { FooterNavigation } from "../common/Footer/FooterNavigation";
-import { Contacts } from "../common/Footer/Contacts";
 import { Resourses } from "../common/Footer/Resourses";
+import { Contacts } from "../common/Footer/Contacts";
+import { DEFAULT_FOOTER, type FooterData, type FooterLinkItem } from "@/lib/footer-types";
 
-const Footer = () => {
+type FooterProps = {
+  data?: FooterData;
+  headerLinks?: FooterLinkItem[];
+};
+
+const Footer = ({ data = DEFAULT_FOOTER, headerLinks }: FooterProps) => {
+  const resolvedNavLinks = data.useHeaderNav
+    ? headerLinks && headerLinks.length > 0
+      ? headerLinks
+      : data.navLinks
+    : data.navLinks;
+
   return (
-    <footer className="border-t bg-gray-50 dark:bg-blue-900/10">
-      <div className="container py-12 mx-auto">
+    <footer className="border-t border-border/70 bg-muted/40">
+      <div className="container mx-auto px-4 py-12">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-          <Socials />
+          <Socials
+            brandName={data.brandName}
+            tagline={data.tagline}
+            socials={data.socials}
+          />
 
-          <FooterNavigation />
+          <FooterNavigation title={data.navTitle} links={resolvedNavLinks} />
 
-          <Resourses />
+          <Resourses title={data.resourcesTitle} items={data.resources} />
 
-          <Contacts />
+          <Contacts
+            title={data.contactsTitle}
+            addressLine1={data.addressLine1}
+            addressLine2={data.addressLine2}
+            addressUrl={data.addressUrl}
+            email={data.email}
+            phone={data.phone}
+          />
         </div>
 
         <div className="mt-12 border-t pt-8 text-center">
           <div className="text-xs text-muted-foreground">
             <span className="font-bold">&copy; {new Date().getFullYear()}</span>{" "}
-            <span>
-              Криворізький фаховий коледж державного некомерційного підприємства
-              «Державний університет «Київський авіаційний інститут»
-            </span>
-            <span />
+            <span>{data.copyrightText}</span>
           </div>
         </div>
       </div>

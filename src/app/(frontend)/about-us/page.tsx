@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { AnimatedCounter } from "@/components/animated-counter"
 import { LazySection } from "@/components/lazy-section"
 import { Card, CardContent } from "@/components/ui/card"
@@ -16,7 +17,9 @@ import {
   Music,
 } from "lucide-react"
 
-export default function AboutUsPage() {
+export default async function AboutUsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('about-us', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <>
       {/* Hero Section */}

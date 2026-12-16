@@ -1,3 +1,4 @@
+import { AdminNewsImportField as AdminNewsImportField_bbd25503bd206ac8002b1e1bdbe3dfe8 } from '@/components/cms/AdminNewsImportField'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -21,10 +22,14 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { AdminNavFooter as AdminNavFooter_c1c958d6970a66828844cda1e07cf479 } from '@/components/cms/AdminNavSiteLink'
+import { AdminSiteHub as AdminSiteHub_2939b6debcef736312d8d641a28fdc8e } from '@/components/cms/AdminSiteHub'
+import { AdminNavSiteLink as AdminNavSiteLink_c1c958d6970a66828844cda1e07cf479 } from '@/components/cms/AdminNavSiteLink'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "@/components/cms/AdminNewsImportField#AdminNewsImportField": AdminNewsImportField_bbd25503bd206ac8002b1e1bdbe3dfe8,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -48,5 +53,8 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "@/components/cms/AdminNavSiteLink#AdminNavFooter": AdminNavFooter_c1c958d6970a66828844cda1e07cf479,
+  "@/components/cms/AdminSiteHub#AdminSiteHub": AdminSiteHub_2939b6debcef736312d8d641a28fdc8e,
+  "@/components/cms/AdminNavSiteLink#AdminNavSiteLink": AdminNavSiteLink_c1c958d6970a66828844cda1e07cf479,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

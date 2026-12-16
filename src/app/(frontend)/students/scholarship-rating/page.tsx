@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Metadata } from "next";
 import { ScholarshipRatingPage } from "@/components/Students/ScholarshipRating";
 import { BackLink } from "@/components/common/BackLink/BackLink";
@@ -18,7 +19,9 @@ export const metadata: Metadata = {
   ],
 };
 
-export default function ScholarshipRatingRoute() {
+export default async function ScholarshipRatingRoute({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('students/scholarship-rating', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gray-50 py-16 md:py-24 dark:bg-gray-900">
       <div className="container mx-auto space-y-8">

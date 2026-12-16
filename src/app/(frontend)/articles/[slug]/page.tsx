@@ -1,7 +1,7 @@
 import { permanentRedirect } from 'next/navigation'
+import { pageSlugToHref } from '@/lib/page-slug'
 
-// Канонічний URL сторінок page-builder тепер /<slug> (root catch-all).
-// Старий /articles/<slug> лишаємо як 301-редірект (закладки, старі лінки).
+// Старий /articles/<slug> лишаємо як 301-редірект на канонічний URL сторінки.
 export const dynamic = 'force-dynamic'
 
 type Props = {
@@ -10,5 +10,5 @@ type Props = {
 
 export default async function ArticleRedirect({ params }: Props) {
     const { slug } = await params
-    permanentRedirect(`/${slug}`)
+    permanentRedirect(pageSlugToHref(slug))
 }

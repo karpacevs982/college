@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Metadata } from "next";
 import { ElectiveCoursesPage } from "@/components/Students/ElectiveCourses";
 import { BackLink } from "@/components/common/BackLink/BackLink";
@@ -17,7 +18,9 @@ export const metadata: Metadata = {
   ],
 };
 
-export default function ElectiveCoursesRoute() {
+export default async function ElectiveCoursesRoute({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('students/elective-courses', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gray-50 py-16 md:py-24 dark:bg-gray-900">
       <div className="container mx-auto space-y-8">

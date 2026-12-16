@@ -16,6 +16,7 @@ export const TreeNodes: CollectionConfig = {
         useAsTitle: 'title',
         defaultColumns: ['title', 'tree', 'parent', 'isFolder', 'order'],
         listSearchableFields: ['title'],
+        group: 'Файли та документи',
     },
     fields: [
         {

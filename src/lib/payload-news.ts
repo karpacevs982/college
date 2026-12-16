@@ -1,5 +1,6 @@
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
+import { mapPayloadNewsToEditable, type EditableNewsItem } from './news-editor-types'
 
 export interface NewsCardItem {
     id: string
@@ -23,19 +24,51 @@ export async function getPayloadInstance() {
     return getPayload({ config })
 }
 
-export async function getPayloadNewsById(id: number) {
+export async function getPayloadNewsById(id: number, includeDraft = false) {
     const payload = await getPayload({ config })
     try {
         const doc = await payload.findByID({
             collection: 'news',
             id,
             depth: 2,
+            draft: includeDraft,
         })
-        if ((doc as Record<string, unknown>)._status !== 'published') return null
+        if (!includeDraft && (doc as Record<string, unknown>)._status !== 'published') return null
         return doc
     } catch {
         return null
     }
+}
+
+export async function getPayloadNewsByIdOrSlug(idOrSlug: string, includeDraft = false) {
+    if (/^\d+$/.test(idOrSlug)) {
+        const byId = await getPayloadNewsById(Number(idOrSlug), includeDraft)
+        if (byId) return byId
+    }
+    const payload = await getPayload({ config })
+    const res = await payload.find({
+        collection: 'news',
+        where: { slug: { equals: idOrSlug } },
+        limit: 1,
+        depth: 2,
+        draft: includeDraft,
+    })
+    const doc = res.docs[0]
+    if (!doc) return null
+    if (!includeDraft && (doc as Record<string, unknown>)._status !== 'published') return null
+    return doc
+}
+
+export async function getPayloadAllEditableNews(): Promise<EditableNewsItem[]> {
+    const payload = await getPayload({ config })
+    const res = await payload.find({
+        collection: 'news',
+        sort: '-publishedAt',
+        limit: 100,
+        depth: 2,
+        draft: true,
+    })
+    return (res.docs as unknown as Record<string, unknown>[]).map(mapPayloadNewsToEditable)
 }
 
 export async function getPayloadPublishedNews(limit = 20) {

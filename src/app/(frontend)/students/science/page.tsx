@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Metadata } from "next";
 import { SciencePage } from "@/components/Students/Science";
 import { BackLink } from "@/components/common/BackLink/BackLink";
@@ -19,7 +20,9 @@ export const metadata: Metadata = {
   ],
 };
 
-export default function ScienceRoute() {
+export default async function ScienceRoute({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('students/science', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gray-50 py-16 md:py-24 dark:bg-gray-900">
       <div className="container mx-auto space-y-8">

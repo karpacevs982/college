@@ -1,3 +1,4 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Metadata } from "next";
 import { SelfGovernancePage } from "@/components/Students/SelfGovernance";
 import { BackLink } from "@/components/common/BackLink/BackLink";
@@ -17,7 +18,9 @@ export const metadata: Metadata = {
   ],
 };
 
-export default function SelfGovernanceRoute() {
+export default async function SelfGovernanceRoute({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('students/self-governance', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gray-50 py-16 md:py-24 dark:bg-gray-900">
       <div className="container mx-auto space-y-8">

@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Manrope, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
 import MobileMenuDrawer from "@/components/layout/MobileMenuDrawer";
+import { AdminBar } from "@/components/cms/AdminBar";
 import { MobileMenuProvider } from "@/hooks/useMobileMenu";
 import { ThemeProvider } from "next-themes";
 import {
@@ -11,10 +13,12 @@ import {
   LoadingBar,
 } from "@/components/common/LoadingBar";
 import { getNavigation } from "@/lib/get-navigation";
+import { getFooter } from "@/lib/get-footer";
 
-const geistSans = Geist({
+const manrope = Manrope({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  subsets: ["latin", "cyrillic"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
@@ -23,7 +27,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Авіаційний коледж",
+  title: 'КРФКНУ"КАІ"',
   description: "ВСП КРФК НАУ",
 };
 
@@ -37,11 +41,14 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const navLinks = await getNavigation();
+  const [navLinks, footerData] = await Promise.all([
+    getNavigation(),
+    getFooter(),
+  ]);
   return (
-    <html lang="ua" suppressHydrationWarning>
+    <html lang="ua" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${manrope.variable} ${geistMono.variable} font-sans antialiased`}
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <NavigationLoadingProvider>
@@ -52,8 +59,11 @@ export default async function RootLayout({
                 <MobileMenuDrawer links={navLinks} />
                 <main className="flex-1">
                   {children}
-                  <Footer />
+                  <Footer data={footerData} headerLinks={navLinks} />
                 </main>
+                <Suspense fallback={null}>
+                  <AdminBar />
+                </Suspense>
               </div>
             </MobileMenuProvider>
           </NavigationLoadingProvider>

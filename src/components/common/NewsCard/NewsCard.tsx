@@ -37,7 +37,7 @@ export function NewsCard({ news, variant = "default" }: NewsCardProps) {
   if (variant === "wide") {
     return (
       <Link href={`/news/${news.id}`} className="block">
-        <Card className="group overflow-hidden p-0 gap-0 transition-all hover:shadow-lg hover:-translate-y-0.5">
+        <Card className="group overflow-hidden rounded-2xl border-border/70 p-0 gap-0 transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-xl hover:shadow-blue-500/5 dark:hover:border-blue-700/60">
           <div className="flex flex-col sm:flex-row">
             <div className="relative sm:w-72 sm:shrink-0 aspect-[16/9] sm:aspect-auto sm:min-h-[180px] bg-muted overflow-hidden">
               {news.image ? (
@@ -87,7 +87,7 @@ export function NewsCard({ news, variant = "default" }: NewsCardProps) {
 
   return (
     <Link href={`/news/${news.id}`}>
-      <Card className="group overflow-hidden pt-0 transition-all hover:shadow-lg hover:-translate-y-1 h-full">
+      <Card className="group h-full overflow-hidden rounded-2xl border-border/70 pt-0 transition-all duration-300 hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl hover:shadow-blue-500/5 dark:hover:border-blue-700/60">
         <div className="relative aspect-[3/2] overflow-hidden bg-muted">
           {news.image ? (
             <Image

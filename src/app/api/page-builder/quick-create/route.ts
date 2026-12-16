@@ -1,0 +1,530 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import * as cheerio from 'cheerio'
+
+import { normalizePageSlug, pageSlugToHref, pathnameToPageSlug } from '@/lib/page-slug'
+
+export const dynamic = 'force-dynamic'
+
+function lexicalParagraphs(texts: string[]) {
+    const cleaned = texts.map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean)
+    const lines = cleaned.length > 0 ? cleaned : ['Введіть текст...']
+    return {
+        root: {
+            type: 'root',
+            children: lines.map((text) => ({
+                type: 'paragraph',
+                children: [
+                    {
+                        type: 'text',
+                        text,
+                        format: 0,
+                        version: 1,
+                        detail: 0,
+                        mode: 'normal',
+                        style: '',
+                    },
+                ],
+                direction: 'ltr',
+                format: '',
+                indent: 0,
+                textFormat: 0,
+                textStyle: '',
+                version: 1,
+            })),
+            direction: 'ltr',
+            format: '',
+            indent: 0,
+            version: 1,
+        },
+    }
+}
+
+/**
+ * Конвертує відрендерений HTML поточної статичної сторінки у стартовий набір блоків Payload,
+ * щоб адміністратор при переведенні сторінки в конструктор одразу мав усі заголовки, тексти й посилання.
+ */
+function extractBlocksFromHtml(html: string, fallbackTitle: string): {
+    extractedTitle: string
+    blocks: Array<Record<string, unknown>>
+} {
+    const $ = cheerio.load(html)
+    $('footer, header, script, style, [data-admin-bar], nav[aria-label="Breadcrumb"]').remove()
+
+    const firstH1 = $('h1').first().text().replace(/\s+/g, ' ').trim()
+    const extractedTitle = firstH1 || fallbackTitle
+
+    const blocks: Array<Record<string, unknown>> = []
+    let firstSubtitle = ''
+    if (firstH1) {
+        const h1El = $('h1').first()
+        const nextP = h1El.nextAll('p').first().text().replace(/\s+/g, ' ').trim()
+        if (nextP && nextP.length < 300) {
+            firstSubtitle = nextP
+            h1El.nextAll('p').first().remove()
+        }
+        h1El.remove()
+    }
+
+    // Якщо це сторінка з сіткою карток-переходів (напр. /entrants або /part-147),
+    // імпортуємо її як охайний cardGrid без втрати карток, описів і посилань.
+    const gridCards: Array<{
+        title: string
+        description?: string
+        icon: string
+        color: string
+        href?: string
+    }> = []
+    $('div.grid').each((_, gridEl) => {
+        if (gridCards.length > 0) return
+        const children = $(gridEl).children()
+        if (children.length < 2) return
+        const parsed: typeof gridCards = []
+        children.each((__, child) => {
+            const tag = (child.tagName || '').toLowerCase()
+            const href = tag === 'a' ? ($(child).attr('href') || '').trim() : ''
+            const titleEl = $(child).find('[data-slot="card-title"], h3, h4, .text-lg').first()
+            const title = titleEl.text().replace(/\s+/g, ' ').trim()
+            const descEl = $(child).find('[data-slot="card-description"], p').first()
+            const description = descEl.text().replace(/\s+/g, ' ').trim()
+            if (title) {
+                parsed.push({
+                    title,
+                    ...(description ? { description } : {}),
+                    icon: 'FileText',
+                    color: 'blue',
+                    ...(href ? { href } : {}),
+                })
+            }
+        })
+        if (parsed.length >= 2) {
+            gridCards.push(...parsed)
+        }
+    })
+
+    const extraProse = $('p')
+        .filter((_, el) => $(el).closest('div.grid').length === 0)
+        .length
+
+    if (gridCards.length >= 2 && extraProse <= 1) {
+        return {
+            extractedTitle,
+            blocks: [
+                {
+                    blockType: 'cardGrid',
+                    sectionIcon: 'Building2',
+                    sectionColor: 'blue',
+                    background: 'muted',
+                    title: extractedTitle,
+                    description: firstSubtitle || undefined,
+                    columns: '3',
+                    cards: gridCards,
+                },
+            ],
+        }
+    }
+
+    blocks.push({
+        blockType: 'hero',
+        variant: 'gradient',
+        accentColor: 'blue',
+        badgeIcon: 'GraduationCap',
+        title: extractedTitle,
+        subtitle: firstSubtitle || undefined,
+    })
+
+    const seenTexts = new Set<string>()
+    if (firstSubtitle) seenTexts.add(firstSubtitle)
+
+    // Проходимо по змістовних вузлах у порядку документа
+    $('h2, h3, p, ul, ol, table').each((_, el) => {
+        const tag = (el.tagName || '').toLowerCase()
+
+        // Пропускаємо вкладені елементи, які вже оброблені у списках/таблицях
+        if (tag === 'p' && $(el).closest('li, td, th').length > 0) return
+
+        if (tag === 'h2' || tag === 'h3') {
+            const text = $(el).text().replace(/\s+/g, ' ').trim()
+            if (!text || seenTexts.has(text)) return
+            seenTexts.add(text)
+            blocks.push({
+                blockType: 'heading',
+                level: tag === 'h3' ? 'h3' : 'h2',
+                text,
+            })
+            return
+        }
+
+        if (tag === 'p') {
+            const text = $(el).text().replace(/\s+/g, ' ').trim()
+            if (!text || text.length < 3 || seenTexts.has(text)) return
+            seenTexts.add(text)
+            blocks.push({
+                blockType: 'paragraph',
+                content: lexicalParagraphs([text]),
+            })
+            return
+        }
+
+        if (tag === 'ul' || tag === 'ol') {
+            const links: Array<{ label: string; href: string }> = []
+            const items: string[] = []
+            $(el)
+                .children('li')
+                .each((__, li) => {
+                    const a = $(li).find('a[href]').first()
+                    const text = $(li).text().replace(/\s+/g, ' ').trim()
+                    if (!text || seenTexts.has(text)) return
+                    seenTexts.add(text)
+                    const href = a.attr('href')
+                    if (href && !href.startsWith('#')) {
+                        links.push({ label: text, href })
+                    } else {
+                        items.push(`• ${text}`)
+                    }
+                })
+
+            if (links.length > 0) {
+                blocks.push({
+                    blockType: 'linkList',
+                    links,
+                })
+            }
+            if (items.length > 0) {
+                blocks.push({
+                    blockType: 'paragraph',
+                    content: lexicalParagraphs(items),
+                })
+            }
+            return
+        }
+
+        if (tag === 'table') {
+            const rows: string[] = []
+            $(el)
+                .find('tr')
+                .each((__, tr) => {
+                    const cells: string[] = []
+                    $(tr)
+                        .find('th, td')
+                        .each((___, cell) => {
+                            const cText = $(cell).text().replace(/\s+/g, ' ').trim()
+                            if (cText) cells.push(cText)
+                        })
+                    if (cells.length > 0) rows.push(cells.join(' — '))
+                })
+            if (rows.length > 0) {
+                blocks.push({
+                    blockType: 'paragraph',
+                    content: lexicalParagraphs(rows),
+                })
+            }
+        }
+    })
+
+    // Додатково збираємо окремі картки-посилання (напр. документи або підрозділи), яких не було в <ul>
+    const standaloneLinks: Array<{ label: string; href: string }> = []
+    const usedHrefs = new Set<string>()
+    $('a[href]').each((_, a) => {
+        const href = ($(a).attr('href') || '').trim()
+        const label = $(a).text().replace(/\s+/g, ' ').trim()
+        if (!href || href === '/' || href.startsWith('#') || usedHrefs.has(href)) return
+        if (!label || label.length < 3 || label === 'Назад') return
+        usedHrefs.add(href)
+        standaloneLinks.push({ label: label.slice(0, 140), href })
+    })
+
+    if (standaloneLinks.length > 0 && !blocks.some((b) => b.blockType === 'linkList')) {
+        blocks.push({
+            blockType: 'linkList',
+            title: 'Посилання та матеріали сторінки',
+            links: standaloneLinks.slice(0, 30),
+        })
+    }
+
+    if (blocks.length === 1) {
+        blocks.push({
+            blockType: 'paragraph',
+            content: lexicalParagraphs([
+                'Сторінку переведено в конструктор. Додайте або відредагуйте потрібні блоки в панелі ліворуч.',
+            ]),
+        })
+    }
+
+    return { extractedTitle, blocks: blocks.slice(0, 45) }
+}
+
+function buildStarterTemplate(
+    template: 'landing' | 'standard' | 'blank' | 'documents',
+    title: string,
+    parentPath?: string,
+): {
+    layoutMode: 'landing' | 'standard'
+    content: Array<Record<string, unknown>>
+} {
+    if (template === 'documents') {
+        return {
+            layoutMode: 'landing',
+            content: [
+                {
+                    blockType: 'documentHub',
+                    title,
+                    description: 'Оберіть потрібний документ у списку ліворуч для перегляду.',
+                    backLabel: 'Назад',
+                    backHref: parentPath || '',
+                    showSearch: true,
+                    tree: [
+                        {
+                            id: 'folder-1',
+                            title: 'Основні документи',
+                            isFolder: true,
+                            children: [],
+                        },
+                    ],
+                },
+            ],
+        }
+    }
+
+    if (template === 'blank') {
+        return { layoutMode: 'standard', content: [] }
+    }
+
+    if (template === 'landing') {
+        return {
+            layoutMode: 'landing',
+            content: [
+                {
+                    blockType: 'hero',
+                    variant: 'gradient',
+                    accentColor: 'blue',
+                    badgeIcon: 'GraduationCap',
+                    title,
+                    subtitle: 'Короткий підзаголовок нової сторінки — змініть його в конструкторі.',
+                    ctaLabel: 'Контакти',
+                    ctaHref: '/contacts',
+                },
+                {
+                    blockType: 'cardGrid',
+                    sectionIcon: 'Sparkles',
+                    sectionColor: 'blue',
+                    background: 'default',
+                    title: 'Ключові напрямки',
+                    columns: '3',
+                    cards: [
+                        {
+                            title: 'Перший блок',
+                            description: 'Опис першої картки. Натисніть у конструкторі, щоб змінити текст, іконку чи колір.',
+                            icon: 'Award',
+                            color: 'blue',
+                        },
+                        {
+                            title: 'Другий блок',
+                            description: 'Додайте посилання на документ або внутрішню сторінку коледжу.',
+                            icon: 'BookOpen',
+                            color: 'emerald',
+                        },
+                        {
+                            title: 'Третій блок',
+                            description: 'Керуйте кількістю колонок і карток без редагування коду.',
+                            icon: 'ShieldCheck',
+                            color: 'indigo',
+                        },
+                    ],
+                },
+                {
+                    blockType: 'ctaBanner',
+                    accentColor: 'blue',
+                    title: 'Маєте додаткові запитання?',
+                    subtitle: 'Звертайтесь до приймальної комісії або адміністрації коледжу.',
+                    primaryLabel: 'Наші контакти',
+                    primaryHref: '/contacts',
+                },
+            ],
+        }
+    }
+
+    return {
+        layoutMode: 'standard',
+        content: [
+            {
+                blockType: 'paragraph',
+                content: lexicalParagraphs([
+                    `Ласкаво просимо на сторінку «${title}». Відредагуйте цей текст або додайте нові блоки (картки, статистику, банери, галерею, документи) у конструкторі.`,
+                ]),
+            },
+            {
+                blockType: 'infoBanner',
+                variant: 'info',
+                title: 'Корисна інформація',
+                content: lexicalParagraphs([
+                    'Ви можете перетягувати блоки місцями, зберігати чернетки та одразу бачити результат у режимі Live Preview.',
+                ]),
+            },
+        ],
+    }
+}
+
+export async function POST(req: NextRequest) {
+    try {
+        const payload = await getPayload({ config })
+        const { user } = await payload.auth({ headers: req.headers })
+        if (!user) {
+            return NextResponse.json({ error: 'Необхідна авторизація адміністратора (/admin)' }, { status: 401 })
+        }
+
+        const body = (await req.json()) as {
+            mode?: 'create' | 'adopt'
+            title?: string
+            slug?: string
+            path?: string
+            htmlSnippet?: string
+            template?: 'landing' | 'standard' | 'blank' | 'documents'
+            parentPath?: string
+            publishNow?: boolean
+            addToNav?: boolean
+            navLabel?: string
+        }
+
+        const mode = body.mode ?? 'create'
+
+        if (mode === 'adopt') {
+            const slug = pathnameToPageSlug(body.path || '/')
+            const existing = await payload.find({
+                collection: 'articles',
+                where: { slug: { equals: slug } },
+                limit: 1,
+                draft: true,
+            })
+
+            if (existing.docs[0]) {
+                return NextResponse.json({
+                    id: existing.docs[0].id,
+                    slug,
+                    href: pageSlugToHref(slug),
+                    editUrl: `/admin/collections/articles/${existing.docs[0].id}`,
+                    visualEditUrl: `${pageSlugToHref(slug)}?edit=true`,
+                    alreadyExisted: true,
+                })
+            }
+
+            const fallbackTitle = (body.title || slug).replace(/\s*\|\s*.*$/, '').trim() || slug
+            const { extractedTitle, blocks } = body.htmlSnippet
+                ? extractBlocksFromHtml(body.htmlSnippet, fallbackTitle)
+                : {
+                      extractedTitle: fallbackTitle,
+                      blocks: buildStarterTemplate('standard', fallbackTitle).content,
+                  }
+
+            const created = await payload.create({
+                collection: 'articles',
+                data: {
+                    title: extractedTitle,
+                    slug,
+                    layoutMode: 'landing',
+                    content: blocks,
+                    // Створюємо як чернетку, щоб публічна сторінка не змінилась до моменту публікації редактором!
+                    _status: body.publishNow ? 'published' : 'draft',
+                },
+                draft: !body.publishNow,
+            })
+
+            return NextResponse.json({
+                id: created.id,
+                slug: created.slug,
+                href: pageSlugToHref(String(created.slug)),
+                editUrl: `/admin/collections/articles/${created.id}`,
+                visualEditUrl: `${pageSlugToHref(String(created.slug))}?edit=true`,
+            })
+        }
+
+        // mode === 'create'
+        const title = (body.title || '').trim()
+        if (!title) {
+            return NextResponse.json({ error: 'Вкажіть назву сторінки' }, { status: 400 })
+        }
+
+        const slug = normalizePageSlug(body.slug?.trim() ? body.slug : title)
+        if (!slug) {
+            return NextResponse.json({ error: 'Некоректний URL-шлях (slug)' }, { status: 400 })
+        }
+
+        const existing = await payload.find({
+            collection: 'articles',
+            where: { slug: { equals: slug } },
+            limit: 1,
+            draft: true,
+        })
+
+        if (existing.docs[0]) {
+            return NextResponse.json(
+                {
+                    error: `Сторінка зі шляхом «${pageSlugToHref(slug)}» вже існує`,
+                    existingEditUrl: `/admin/collections/articles/${existing.docs[0].id}`,
+                },
+                { status: 409 },
+            )
+        }
+
+        const starter = buildStarterTemplate(body.template ?? 'landing', title, body.parentPath)
+        const publishNow = body.publishNow ?? true
+
+        const created = await payload.create({
+            collection: 'articles',
+            data: {
+                title,
+                slug,
+                layoutMode: starter.layoutMode,
+                content: starter.content,
+                _status: publishNow ? 'published' : 'draft',
+            },
+            draft: !publishNow,
+        })
+
+        if (body.addToNav) {
+            try {
+                const nav = await payload.findGlobal({ slug: 'navigation', depth: 0 })
+                const currentItems = Array.isArray(nav?.items) ? nav.items : []
+                // Якщо global navigation ще був порожнім (використовувався статичний fallback),
+                // спочатку переносимо базові пункти меню, щоб вони не зникли!
+                const { links: fallbackLinks } = await import('@/lib/navigation')
+                const baseItems =
+                    currentItems.length > 0
+                        ? currentItems
+                        : fallbackLinks.map((l) => ({
+                              label: l.label,
+                              type: 'url' as const,
+                              url: l.href,
+                          }))
+
+                await payload.updateGlobal({
+                    slug: 'navigation',
+                    data: {
+                        items: [
+                            ...baseItems,
+                            {
+                                label: (body.navLabel || title).trim(),
+                                type: 'page',
+                                page: created.id,
+                            },
+                        ],
+                    },
+                })
+            } catch (navErr) {
+                console.error('[quick-create updateGlobal navigation]', navErr)
+            }
+        }
+
+        return NextResponse.json({
+            id: created.id,
+            slug: created.slug,
+            href: pageSlugToHref(String(created.slug)),
+            editUrl: `/admin/collections/articles/${created.id}`,
+            visualEditUrl: `${pageSlugToHref(String(created.slug))}?edit=true`,
+        })
+    } catch (err) {
+        console.error('[POST /api/page-builder/quick-create]', err)
+        return NextResponse.json({ error: 'Помилка створення сторінки' }, { status: 500 })
+    }
+}

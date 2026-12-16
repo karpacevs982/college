@@ -1,0 +1,12 @@
+diff --git a/node_modules/@payloadcms/next/dist/layouts/Root/index.js b/node_modules/@payloadcms/next/dist/layouts/Root/index.js
+index 1111111..2222222 100644
+--- a/node_modules/@payloadcms/next/dist/layouts/Root/index.js
++++ b/node_modules/@payloadcms/next/dist/layouts/Root/index.js
+@@ -106,6 +106,7 @@ const RootLayoutContent = async ({
+     ...htmlProps,
+     children: [/*#__PURE__*/_jsx("head", {
+       children: /*#__PURE__*/_jsx("style", {
++        suppressHydrationWarning: true,
+         children: `@layer payload-default, payload;`
+       })
+     }), /*#__PURE__*/_jsxs("body", {

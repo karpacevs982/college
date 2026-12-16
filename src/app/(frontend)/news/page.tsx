@@ -1,12 +1,18 @@
 import { Suspense } from "react"
-import { getPayloadNewsList, getPayloadNewsArchive } from "@/lib/payload-news"
+import {
+    getPayloadNewsList,
+    getPayloadNewsArchive,
+    getPayloadAllEditableNews,
+} from "@/lib/payload-news"
 import { NewsFeed } from "@/components/common/NewsFeed/NewsFeed"
 import { NewsArchive } from "@/components/common/NewsArchive/NewsArchive"
+import { isAuthenticatedAdmin } from "@/components/cms/CmsPageView"
+import { NewsVisualEditor } from "@/components/cms/NewsVisualEditor"
 
 export const dynamic = "force-dynamic"
 
 interface Props {
-    searchParams: Promise<{ year?: string; month?: string }>
+    searchParams: Promise<{ year?: string; month?: string; edit?: string }>
 }
 
 const MONTH_NAMES = [
@@ -15,7 +21,11 @@ const MONTH_NAMES = [
 ]
 
 export default async function NewsPage({ searchParams }: Props) {
-    const { year: yearStr, month: monthStr } = await searchParams
+    const { year: yearStr, month: monthStr, edit } = await searchParams
+    if (edit === 'true' && (await isAuthenticatedAdmin())) {
+        const allNews = await getPayloadAllEditableNews()
+        return <NewsVisualEditor initialNews={allNews} returnHref="/news" />
+    }
     const year = yearStr ? Number(yearStr) : undefined
     const month = monthStr ? Number(monthStr) : undefined
 

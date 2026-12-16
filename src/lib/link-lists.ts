@@ -2,6 +2,7 @@ import 'server-only'
 
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { pageSlugToHref } from './page-slug'
 
 export type LinkListItemKind = 'document' | 'article' | 'external' | 'group' | 'info'
 
@@ -49,8 +50,8 @@ function resolveHref(item: RawItem): string | null {
     }
     if (item.kind === 'article' && item.targetArticle != null) {
         const a = item.targetArticle
-        // Канонічний URL сторінок page-builder = /<slug> (root catch-all).
-        if (typeof a === 'object' && a?.slug) return `/${a.slug}`
+        // Канонічний URL сторінок page-builder = /<slug> (або / для home).
+        if (typeof a === 'object' && a?.slug) return pageSlugToHref(a.slug)
         if (typeof a === 'object' && a?.id != null) return `/${a.id}`
         if (typeof a === 'number' || typeof a === 'string') return `/${a}`
         return null

@@ -1,10 +1,13 @@
+import { renderCmsOverride } from "@/components/cms/CmsPageView";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, Award, Shield, Phone, Mail, GraduationCap } from "lucide-react";
 import Hero from "@/components/common/Hero/Hero";
 import AdressBlock from "@/components/common/AdressBlock/AdressBlock";
 
-export default function AboutPage() {
+export default async function AboutPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const cmsOverride = await renderCmsOverride('contacts', searchParams);
+  if (cmsOverride) return cmsOverride;
   return (
     <section className="bg-gray-50 dark:bg-blue-900/10 py-16 md:py-24">
       <div className="container space-y-12 mx-auto">

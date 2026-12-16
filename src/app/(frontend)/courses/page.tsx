@@ -1,6 +1,11 @@
 import { CourseSection } from "@/components/Courses/CourseSection/CourseSection";
 import { CoursesFilterBar } from "@/components/Courses/CoursesFilterBar/CoursesFilterBar";
-import { getPayloadCourses } from "@/lib/payload-courses";
+import { CoursesVisualEditor } from "@/components/cms/CoursesVisualEditor";
+import { isAuthenticatedAdmin } from "@/components/cms/CmsPageView";
+import {
+  getPayloadCourses,
+  getPayloadEditableCourses,
+} from "@/lib/payload-courses";
 import { CourseCardData, CourseCategory } from "@/types/courses";
 import { GraduationCap, Award, SearchX } from "lucide-react";
 import { PageTitle } from "@/components/common/PageTitle/PageTitle";
@@ -63,6 +68,16 @@ export default async function CoursesPage({
   searchParams: SearchParams;
 }) {
   const sp = await searchParams;
+  if (pick(sp.edit) === "true" && (await isAuthenticatedAdmin())) {
+    const editableCourses = await getPayloadEditableCourses();
+    return (
+      <CoursesVisualEditor
+        initialCourses={editableCourses}
+        initialEditSlug={pick(sp.course)}
+      />
+    );
+  }
+
   const formRaw = pick(sp.form);
   const form =
     formRaw === "fulltime" || formRaw === "parttime" ? formRaw : undefined;
