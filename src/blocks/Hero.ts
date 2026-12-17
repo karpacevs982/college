@@ -79,6 +79,43 @@ export const Hero: Block = {
             },
         },
         {
+            name: 'backgroundImages',
+            type: 'array',
+            label: 'Фонові зображення (слайдшоу)',
+            labels: { singular: 'Фото', plural: 'Фотографії' },
+            admin: {
+                description:
+                    'Додайте 1 або кілька фото — вони автоматично циклічно змінюватимуться на фоні.',
+                condition: (_, siblingData) =>
+                    siblingData?.variant === 'image' || siblingData?.variant === 'fullscreen',
+            },
+            fields: [
+                {
+                    name: 'media',
+                    type: 'upload',
+                    relationTo: 'media',
+                    label: 'Фото з Медіа',
+                },
+                {
+                    name: 'externalUrl',
+                    type: 'text',
+                    label: 'Або URL / шлях до фото',
+                },
+            ],
+        },
+        {
+            name: 'slideInterval',
+            type: 'number',
+            defaultValue: 5,
+            min: 2,
+            max: 30,
+            label: 'Інтервал зміни фото (секунд)',
+            admin: {
+                condition: (_, siblingData) =>
+                    siblingData?.variant === 'image' || siblingData?.variant === 'fullscreen',
+            },
+        },
+        {
             type: 'row',
             fields: [
                 {
@@ -130,9 +167,8 @@ export const Hero: Block = {
             type: 'array',
             label: 'Картки-акценти внизу банера',
             labels: { singular: 'Акцент', plural: 'Акценти' },
-            maxRows: 4,
             admin: {
-                description: 'Скляні картки внизу повноекранного банера (до 4 шт.).',
+                description: 'Скляні картки внизу повноекранного банера (можна додавати будь-яку кількість).',
                 condition: (_, siblingData) => siblingData?.variant === 'fullscreen',
             },
             fields: [

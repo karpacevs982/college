@@ -412,9 +412,85 @@ export function BlockEditorDrawer({
             }
 
             case 'hero': {
+                type HeroBgImage = {
+                    media?: { id?: number | string; url?: string; alt?: string } | number | string | null
+                    externalUrl?: string
+                }
                 const variant = str('variant') || 'gradient'
                 const highlights = arr<{ value: string; label: string }>('highlights')
                 const badges = arr<{ text: string }>('badges')
+
+                const rawBgList = Array.isArray(block.backgroundImages)
+                    ? (block.backgroundImages as HeroBgImage[])
+                    : null
+                const legacyUrl = str('externalImageUrl')
+                const legacyMedia = block.backgroundImage as HeroBgImage['media'] | undefined
+                const bgImages: HeroBgImage[] =
+                    rawBgList !== null
+                        ? rawBgList
+                        : legacyMedia || legacyUrl
+                          ? [{ media: legacyMedia ?? null, externalUrl: legacyUrl }]
+                          : []
+
+                const setBgImages = (next: HeroBgImage[]) => {
+                    set({
+                        backgroundImages: next,
+                        externalImageUrl: '',
+                        backgroundImage: null,
+                    })
+                }
+
+                const moveBgImage = (from: number, to: number) => {
+                    if (to < 0 || to >= bgImages.length) return
+                    const next = [...bgImages]
+                    const [moved] = next.splice(from, 1)
+                    next.splice(to, 0, moved)
+                    setBgImages(next)
+                }
+
+                const moveHighlight = (from: number, to: number) => {
+                    if (to < 0 || to >= highlights.length) return
+                    const next = [...highlights]
+                    const [moved] = next.splice(from, 1)
+                    next.splice(to, 0, moved)
+                    set({ highlights: next })
+                }
+
+                const handleUploadHeroPhoto = async (imgIdx: number, file: File) => {
+                    setUploadError(null)
+                    setUploadingIdx(imgIdx)
+                    try {
+                        const fd = new FormData()
+                        fd.append('file', file)
+                        const res = await fetch('/api/page-builder/news-import', {
+                            method: 'POST',
+                            body: fd,
+                            credentials: 'include',
+                        })
+                        const data = (await res.json()) as {
+                            error?: string
+                            media?: { id: number | string; url: string; alt?: string }
+                        }
+                        if (!res.ok || !data.media) {
+                            throw new Error(data.error || 'Не вдалося завантажити фото')
+                        }
+                        const next = [...bgImages]
+                        next[imgIdx] = {
+                            media: {
+                                id: data.media.id,
+                                url: data.media.url,
+                                alt: data.media.alt || 'Hero',
+                            },
+                            externalUrl: '',
+                        }
+                        setBgImages(next)
+                    } catch (err) {
+                        setUploadError(err instanceof Error ? err.message : 'Помилка завантаження фото')
+                    } finally {
+                        setUploadingIdx(null)
+                    }
+                }
+
                 return (
                     <div className="space-y-4">
                         <Field label="Стиль банера">
@@ -464,14 +540,148 @@ export function BlockEditorDrawer({
                             </Field>
                         )}
                         {(variant === 'fullscreen' || variant === 'image') && (
-                            <Field label="Шлях до фонового фото (напр. /hero-contact-us.webp)">
-                                <input
-                                    type="text"
-                                    value={str('externalImageUrl')}
-                                    onChange={(e) => set({ externalImageUrl: e.target.value })}
-                                    className={inputCls}
-                                />
-                            </Field>
+                            <div className="space-y-2.5 border-t border-slate-800 pt-3">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs font-semibold text-slate-300">
+                                        Фонові фото / слайдшоу ({bgImages.length})
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setBgImages([...bgImages, { externalUrl: '' }])}
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1 text-xs text-sky-300 hover:bg-slate-700"
+                                    >
+                                        <Plus className="h-3.5 w-3.5" /> Додати фото
+                                    </button>
+                                </div>
+
+                                {bgImages.length > 1 && (
+                                    <Field label="Інтервал зміни фото (секунд)">
+                                        <input
+                                            type="number"
+                                            min={2}
+                                            max={30}
+                                            value={Number(block.slideInterval ?? 5)}
+                                            onChange={(e) =>
+                                                set({
+                                                    slideInterval: Math.max(
+                                                        2,
+                                                        Math.min(30, Number(e.target.value) || 5),
+                                                    ),
+                                                })
+                                            }
+                                            className={inputCls}
+                                        />
+                                    </Field>
+                                )}
+
+                                {uploadError && (
+                                    <div className="rounded-lg border border-red-500/40 bg-red-950/40 px-3 py-2 text-xs text-red-300">
+                                        {uploadError}
+                                    </div>
+                                )}
+
+                                {bgImages.map((im, i) => {
+                                    const mediaUrl =
+                                        im.media && typeof im.media === 'object' && typeof im.media.url === 'string'
+                                            ? im.media.url
+                                            : ''
+                                    const previewSrc = mediaUrl || (im.externalUrl || '').trim()
+
+                                    return (
+                                        <div
+                                            key={i}
+                                            className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3"
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-semibold text-slate-400">
+                                                    Фото #{i + 1}
+                                                </span>
+                                                <div className="flex items-center gap-1">
+                                                    <button
+                                                        type="button"
+                                                        disabled={i === 0}
+                                                        onClick={() => moveBgImage(i, i - 1)}
+                                                        className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                                        title="Вгору"
+                                                    >
+                                                        <ArrowUp className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={i === bgImages.length - 1}
+                                                        onClick={() => moveBgImage(i, i + 1)}
+                                                        className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                                        title="Вниз"
+                                                    >
+                                                        <ArrowDown className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setBgImages(bgImages.filter((_, idx) => idx !== i))
+                                                        }
+                                                        className="cursor-pointer rounded p-1 text-red-400 hover:bg-red-950/50"
+                                                        title="Видалити фото"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-2.5">
+                                                {previewSrc && (
+                                                    <div className="h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-700 bg-slate-800">
+                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                        <img
+                                                            src={previewSrc}
+                                                            alt=""
+                                                            className="h-full w-full object-cover"
+                                                        />
+                                                    </div>
+                                                )}
+                                                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600/20 px-3 py-1.5 text-xs font-semibold text-sky-300 transition hover:bg-blue-600/30">
+                                                    <Upload className="h-3.5 w-3.5" />
+                                                    <span>
+                                                        {uploadingIdx === i
+                                                            ? 'Завантаження...'
+                                                            : previewSrc
+                                                              ? 'Змінити фото'
+                                                              : 'Завантажити фото'}
+                                                    </span>
+                                                    <input
+                                                        type="file"
+                                                        accept="image/*"
+                                                        className="hidden"
+                                                        disabled={uploadingIdx !== null}
+                                                        onChange={(e) => {
+                                                            const f = e.target.files?.[0]
+                                                            e.target.value = ''
+                                                            if (f) void handleUploadHeroPhoto(i, f)
+                                                        }}
+                                                    />
+                                                </label>
+                                            </div>
+
+                                            <input
+                                                type="text"
+                                                value={im.externalUrl || ''}
+                                                onChange={(e) => {
+                                                    const val = e.target.value
+                                                    const next = [...bgImages]
+                                                    next[i] = {
+                                                        ...next[i],
+                                                        externalUrl: val,
+                                                        ...(val.trim() ? { media: null } : {}),
+                                                    }
+                                                    setBgImages(next)
+                                                }}
+                                                placeholder="Або URL / шлях (напр. /hero-contact-us.webp)"
+                                                className={`${inputCls} text-xs`}
+                                            />
+                                        </div>
+                                    )
+                                })}
+                            </div>
                         )}
                         <div className="grid grid-cols-2 gap-3">
                             <Field label="Кнопка 1 — текст">
@@ -513,25 +723,63 @@ export function BlockEditorDrawer({
                         </div>
 
                         {variant === 'fullscreen' && (
-                            <div className="space-y-2 border-t border-slate-800 pt-3">
+                            <div className="space-y-2.5 border-t border-slate-800 pt-3">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-xs font-semibold text-slate-300">Нижні плашки (до 4)</span>
-                                    {highlights.length < 4 && (
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                set({
-                                                    highlights: [...highlights, { value: 'Нове', label: 'Короткий підпис' }],
-                                                })
-                                            }
-                                            className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2 py-1 text-xs text-sky-300 hover:bg-slate-700"
-                                        >
-                                            <Plus className="h-3.5 w-3.5" /> Додати
-                                        </button>
-                                    )}
+                                    <span className="text-xs font-semibold text-slate-300">
+                                        Нижні плашки ({highlights.length})
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            set({
+                                                highlights: [...highlights, { value: 'Нове', label: 'Короткий підпис' }],
+                                            })
+                                        }
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1 text-xs text-sky-300 hover:bg-slate-700"
+                                    >
+                                        <Plus className="h-3.5 w-3.5" /> Додати
+                                    </button>
                                 </div>
                                 {highlights.map((h, i) => (
-                                    <div key={i} className="flex gap-2">
+                                    <div
+                                        key={i}
+                                        className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3"
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-xs font-semibold text-slate-400">
+                                                Плашка #{i + 1}
+                                            </span>
+                                            <div className="flex items-center gap-1">
+                                                <button
+                                                    type="button"
+                                                    disabled={i === 0}
+                                                    onClick={() => moveHighlight(i, i - 1)}
+                                                    className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                                    title="Вгору"
+                                                >
+                                                    <ArrowUp className="h-3.5 w-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={i === highlights.length - 1}
+                                                    onClick={() => moveHighlight(i, i + 1)}
+                                                    className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                                    title="Вниз"
+                                                >
+                                                    <ArrowDown className="h-3.5 w-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        set({ highlights: highlights.filter((_, idx) => idx !== i) })
+                                                    }
+                                                    className="cursor-pointer rounded p-1 text-red-400 hover:bg-red-950/50"
+                                                    title="Видалити плашку"
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </button>
+                                            </div>
+                                        </div>
                                         <input
                                             type="text"
                                             value={h.value}
@@ -540,27 +788,20 @@ export function BlockEditorDrawer({
                                                 next[i] = { ...next[i], value: e.target.value }
                                                 set({ highlights: next })
                                             }}
-                                            placeholder="з 1951"
-                                            className={`${inputCls} w-1/3`}
+                                            placeholder="Заголовок / значення (напр. з 1951)"
+                                            className={inputCls}
                                         />
-                                        <input
-                                            type="text"
+                                        <textarea
+                                            rows={2}
                                             value={h.label}
                                             onChange={(e) => {
                                                 const next = [...highlights]
                                                 next[i] = { ...next[i], label: e.target.value }
                                                 set({ highlights: next })
                                             }}
-                                            placeholder="Підпис"
-                                            className={`${inputCls} flex-1`}
+                                            placeholder="Підпис / текст плашки"
+                                            className={inputCls}
                                         />
-                                        <button
-                                            type="button"
-                                            onClick={() => set({ highlights: highlights.filter((_, idx) => idx !== i) })}
-                                            className="rounded-lg p-2 text-red-400 hover:bg-red-950/50"
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </button>
                                     </div>
                                 ))}
                             </div>

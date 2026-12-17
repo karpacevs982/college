@@ -28,6 +28,7 @@ import type { PageDynamicData } from '@/lib/pages'
 import { AnimatedCounter } from '@/components/animated-counter'
 import { DocumentHubBlock, type DocumentHubFolder } from '@/components/cms/DocumentHubBlock'
 import { ExpandableCardsBlock, type ExpandableCategoryItem } from '@/components/cms/ExpandableCardsBlock'
+import { HeroBackgroundSlideshow } from '@/components/cms/HeroBackgroundSlideshow'
 import { SidebarDirectoryBlock, type SidebarTabItem } from '@/components/cms/SidebarDirectoryBlock'
 import { NewsGalleryBlock, type ResolvedGalleryImage } from '@/components/news/NewsGalleryBlock'
 import Courses from '@/components/Home/Courses/Courses'
@@ -84,6 +85,11 @@ type Block =
           accentColor?: string
           backgroundImage?: MediaObject | number | string | null
           externalImageUrl?: string
+          backgroundImages?: Array<{
+              media?: MediaObject | number | string | null
+              externalUrl?: string
+          }>
+          slideInterval?: number
           ctaLabel?: string
           ctaHref?: string
           secondaryCtaLabel?: string
@@ -512,6 +518,8 @@ function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: 
         accentColor,
         backgroundImage,
         externalImageUrl,
+        backgroundImages,
+        slideInterval,
         ctaLabel,
         ctaHref,
         secondaryCtaLabel,
@@ -561,21 +569,28 @@ function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: 
         )
     }
 
+    const resolveHeroSlides = (defaultFallback?: string): Array<{ url: string; alt?: string }> => {
+        if (Array.isArray(backgroundImages) && backgroundImages.length > 0) {
+            const list = backgroundImages
+                .map((it) => resolveImage(it.media, it.externalUrl))
+                .filter((im): im is ResolvedImage => Boolean(im))
+                .map((im) => ({ url: im.url, alt: im.alt ?? title ?? 'Hero' }))
+            if (list.length > 0) return list
+        }
+        const single = resolveImage(backgroundImage, externalImageUrl || defaultFallback)
+        return single ? [{ url: single.url, alt: single.alt ?? title ?? 'Hero' }] : []
+    }
+
     if (variant === 'fullscreen') {
-        const img = resolveImage(backgroundImage, externalImageUrl || '/hero-contact-us.webp')
+        const slides = resolveHeroSlides('/hero-contact-us.webp')
         return (
             <section className="relative overflow-hidden p-0">
                 <div className="absolute inset-0 z-0">
-                    {img && (
-                        <Image
-                            src={img.url}
-                            alt={img.alt ?? title ?? 'Hero'}
-                            fill
-                            className="object-cover scale-105"
-                            priority
-                            unoptimized={!img.width || !img.height}
-                        />
-                    )}
+                    <HeroBackgroundSlideshow
+                        images={slides}
+                        intervalSec={slideInterval}
+                        scaleClass="scale-105"
+                    />
                     <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-900/55 to-slate-950/90" />
                     <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.18),transparent_60%)]" />
                 </div>
@@ -668,14 +683,18 @@ function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: 
                     )}
 
                     {highlights && highlights.length > 0 && (
-                        <div className="mt-14 grid w-full max-w-4xl grid-cols-2 gap-3 md:mt-20 md:grid-cols-4 md:gap-4">
+                        <div className="mt-14 grid w-full max-w-5xl grid-cols-1 gap-3 sm:grid-cols-2 md:mt-20 lg:grid-cols-4 md:gap-4">
                             {highlights.map((item, idx) => (
                                 <div
                                     key={idx}
                                     className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3.5 text-left backdrop-blur-md transition-colors hover:bg-white/15"
                                 >
-                                    <div className="text-base font-bold text-white sm:text-lg">{item.value}</div>
-                                    <div className="mt-0.5 text-xs leading-snug text-slate-200/85">{item.label}</div>
+                                    <div className="break-words text-base font-bold text-white sm:text-lg">
+                                        {item.value}
+                                    </div>
+                                    <div className="mt-1 whitespace-pre-line break-words text-xs leading-snug text-slate-200/85">
+                                        {item.label}
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -686,18 +705,10 @@ function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: 
     }
 
     if (variant === 'image') {
-        const img = resolveImage(backgroundImage, externalImageUrl)
+        const slides = resolveHeroSlides()
         return (
             <section className={`relative overflow-hidden ${fullBleed ? '' : 'my-8 rounded-2xl'}`}>
-                {img && (
-                    <Image
-                        src={img.url}
-                        alt={img.alt ?? title ?? 'Hero'}
-                        fill
-                        className="object-cover"
-                        unoptimized={!img.width || !img.height}
-                    />
-                )}
+                <HeroBackgroundSlideshow images={slides} intervalSec={slideInterval} />
                 <div className="absolute inset-0 bg-black/55" />
                 <div className="container relative z-10 mx-auto px-6 py-20 text-center text-white md:py-28">
                     {badgeText && (
