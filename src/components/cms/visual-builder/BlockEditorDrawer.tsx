@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowUp, ExternalLink, FilePlus2, FileText, FolderOpen, FolderPlus, Newspaper, Plus, Trash2, Upload, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink, FilePlus2, FileText, FolderOpen, FolderPlus, Link2, Newspaper, Plus, Trash2, Unlink2, Upload, X } from 'lucide-react'
 import { COLOR_OPTIONS, ICON_OPTIONS, SECTION_BG_OPTIONS } from '@/blocks/shared-options'
+import { parseMergedCardLinks, remapMergedLinksOnDelete, toggleCardMergeLink } from '@/lib/card-grid-merge'
 import {
     addFileAtPath,
     addFolderAtPath,
@@ -1724,6 +1725,8 @@ export function BlockEditorDrawer({
                     color?: string
                     href?: string
                 }>('cards')
+                const blockName = str('blockName')
+                const mergedLinks = parseMergedCardLinks(blockName)
 
                 const updateCard = (idx: number, patch: Record<string, unknown>) => {
                     const next = [...cards]
@@ -1802,138 +1805,197 @@ export function BlockEditorDrawer({
                                 </button>
                             </div>
 
-                            {cards.map((card, idx) => (
-                                <div
-                                    key={idx}
-                                    className={`space-y-2.5 rounded-xl border p-3.5 ${
-                                        focusedCardIndex === idx
-                                            ? 'border-blue-500 bg-blue-950/25'
-                                            : 'border-slate-800 bg-slate-900/60'
-                                    }`}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-semibold text-slate-300">
-                                            Картка #{idx + 1}
-                                        </span>
-                                        <div className="flex items-center gap-1">
-                                            <button
-                                                type="button"
-                                                disabled={idx === 0}
-                                                onClick={() => moveCard(idx, -1)}
-                                                className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
-                                            >
-                                                <ArrowUp className="h-3.5 w-3.5" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                disabled={idx === cards.length - 1}
-                                                onClick={() => moveCard(idx, 1)}
-                                                className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
-                                            >
-                                                <ArrowDown className="h-3.5 w-3.5" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => set({ cards: cards.filter((_, i) => i !== idx) })}
-                                                className="rounded p-1 text-red-400 hover:bg-red-950/50"
-                                            >
-                                                <Trash2 className="h-3.5 w-3.5" />
-                                            </button>
+                            {cards.map((card, idx) => {
+                                const isMergedCard = mergedLinks.has(idx) || mergedLinks.has(idx + 1)
+                                const isLinkedToNext = mergedLinks.has(idx + 1)
+                                return (
+                                    <div key={idx} className="space-y-2.5">
+                                        <div
+                                            className={`space-y-2.5 rounded-xl border p-3.5 ${
+                                                focusedCardIndex === idx
+                                                    ? 'border-blue-500 bg-blue-950/25'
+                                                    : isMergedCard
+                                                      ? 'border-blue-500/45 bg-slate-900/75'
+                                                      : 'border-slate-800 bg-slate-900/60'
+                                            }`}
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs font-semibold text-slate-300">
+                                                        Картка #{idx + 1}
+                                                    </span>
+                                                    {isMergedCard && (
+                                                        <span className="rounded-full bg-blue-500/20 px-2 py-0.5 text-[10px] font-medium text-blue-300">
+                                                            Об’єднано
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <button
+                                                        type="button"
+                                                        disabled={idx === 0}
+                                                        onClick={() => moveCard(idx, -1)}
+                                                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                                    >
+                                                        <ArrowUp className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={idx === cards.length - 1}
+                                                        onClick={() => moveCard(idx, 1)}
+                                                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                                    >
+                                                        <ArrowDown className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            set({
+                                                                cards: cards.filter((_, i) => i !== idx),
+                                                                blockName: remapMergedLinksOnDelete(blockName, idx, cards.length),
+                                                            })
+                                                        }
+                                                        className="rounded p-1 text-red-400 hover:bg-red-950/50"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <input
+                                                type="text"
+                                                value={card.title}
+                                                onChange={(e) => updateCard(idx, { title: e.target.value })}
+                                                placeholder="Заголовок картки"
+                                                className={inputCls}
+                                            />
+                                            <textarea
+                                                rows={2}
+                                                value={card.description || ''}
+                                                onChange={(e) => updateCard(idx, { description: e.target.value })}
+                                                placeholder="Опис картки"
+                                                className={inputCls}
+                                            />
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <input
+                                                    type="text"
+                                                    value={card.href || ''}
+                                                    onChange={(e) => updateCard(idx, { href: e.target.value })}
+                                                    placeholder="Посилання (напр. /documents/12 або /entrants/...)"
+                                                    className={`${inputCls} min-w-[150px] flex-1`}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setPdfTarget(() => (doc: PickedDocument) => {
+                                                            const shouldFillTitle =
+                                                                !card.title?.trim() || card.title.startsWith('Нова картка')
+                                                            updateCard(idx, {
+                                                                href: doc.href,
+                                                                ...(shouldFillTitle ? { title: doc.title } : {}),
+                                                            })
+                                                        })
+                                                    }
+                                                    title="Обрати файл із бази (PDF, Word, Excel, PowerPoint)"
+                                                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-blue-500/50 bg-blue-600/20 px-2.5 py-2 text-xs font-semibold text-sky-300 transition hover:bg-blue-600 hover:text-white"
+                                                >
+                                                    <Plus className="h-3.5 w-3.5" />
+                                                    <span>Файл</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setSubpageTarget({
+                                                            initialTitle: card.title,
+                                                            onApply: (res) => {
+                                                                const shouldFillTitle =
+                                                                    !card.title?.trim() ||
+                                                                    card.title.startsWith('Нова картка')
+                                                                const nextCards = [...cards]
+                                                                nextCards[idx] = {
+                                                                    ...nextCards[idx],
+                                                                    href: res.href,
+                                                                    ...(shouldFillTitle ? { title: res.title } : {}),
+                                                                }
+                                                                const nextBlock = { ...block, cards: nextCards }
+                                                                onChange(nextBlock)
+                                                                if (res.openNow) {
+                                                                    openSubpageForEdit(res.href, nextBlock)
+                                                                }
+                                                            },
+                                                        })
+                                                    }
+                                                    title="Створити нову сторінку (напр. як «Вступ 2025» з документами) і прив’язати до цієї картки"
+                                                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-600/20 px-2.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-600 hover:text-white"
+                                                >
+                                                    <FilePlus2 className="h-3.5 w-3.5" />
+                                                    <span>Сторінка</span>
+                                                </button>
+                                                {canOpenForEdit(card.href) && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openSubpageForEdit(card.href!)}
+                                                        title="Відкрити цю сторінку у конструкторі, щоб наповнити її"
+                                                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+                                                    >
+                                                        <ExternalLink className="h-3.5 w-3.5" />
+                                                        <span>Наповнити</span>
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <IconSelect
+                                                    value={card.icon || ''}
+                                                    onChange={(v) => updateCard(idx, { icon: v })}
+                                                />
+                                                <ColorSelect
+                                                    value={card.color || 'blue'}
+                                                    onChange={(v) => updateCard(idx, { color: v })}
+                                                />
+                                            </div>
                                         </div>
-                                    </div>
-                                    <input
-                                        type="text"
-                                        value={card.title}
-                                        onChange={(e) => updateCard(idx, { title: e.target.value })}
-                                        placeholder="Заголовок картки"
-                                        className={inputCls}
-                                    />
-                                    <textarea
-                                        rows={2}
-                                        value={card.description || ''}
-                                        onChange={(e) => updateCard(idx, { description: e.target.value })}
-                                        placeholder="Опис картки"
-                                        className={inputCls}
-                                    />
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        <input
-                                            type="text"
-                                            value={card.href || ''}
-                                            onChange={(e) => updateCard(idx, { href: e.target.value })}
-                                            placeholder="Посилання (напр. /documents/12 або /entrants/...)"
-                                            className={`${inputCls} min-w-[150px] flex-1`}
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setPdfTarget(() => (doc: PickedDocument) => {
-                                                    const shouldFillTitle =
-                                                        !card.title?.trim() || card.title.startsWith('Нова картка')
-                                                    updateCard(idx, {
-                                                        href: doc.href,
-                                                        ...(shouldFillTitle ? { title: doc.title } : {}),
-                                                    })
-                                                })
-                                            }
-                                            title="Обрати файл із бази (PDF, Word, Excel, PowerPoint)"
-                                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-blue-500/50 bg-blue-600/20 px-2.5 py-2 text-xs font-semibold text-sky-300 transition hover:bg-blue-600 hover:text-white"
-                                        >
-                                            <Plus className="h-3.5 w-3.5" />
-                                            <span>Файл</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setSubpageTarget({
-                                                    initialTitle: card.title,
-                                                    onApply: (res) => {
-                                                        const shouldFillTitle =
-                                                            !card.title?.trim() ||
-                                                            card.title.startsWith('Нова картка')
-                                                        const nextCards = [...cards]
-                                                        nextCards[idx] = {
-                                                            ...nextCards[idx],
-                                                            href: res.href,
-                                                            ...(shouldFillTitle ? { title: res.title } : {}),
-                                                        }
-                                                        const nextBlock = { ...block, cards: nextCards }
-                                                        onChange(nextBlock)
-                                                        if (res.openNow) {
-                                                            openSubpageForEdit(res.href, nextBlock)
-                                                        }
-                                                    },
-                                                })
-                                            }
-                                            title="Створити нову сторінку (напр. як «Вступ 2025» з документами) і прив’язати до цієї картки"
-                                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-600/20 px-2.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-600 hover:text-white"
-                                        >
-                                            <FilePlus2 className="h-3.5 w-3.5" />
-                                            <span>Сторінка</span>
-                                        </button>
-                                        {canOpenForEdit(card.href) && (
-                                            <button
-                                                type="button"
-                                                onClick={() => openSubpageForEdit(card.href!)}
-                                                title="Відкрити цю сторінку у конструкторі, щоб наповнити її"
-                                                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
-                                            >
-                                                <ExternalLink className="h-3.5 w-3.5" />
-                                                <span>Наповнити</span>
-                                            </button>
+
+                                        {idx < cards.length - 1 && (
+                                            <div className="relative flex items-center justify-center py-0.5">
+                                                <div
+                                                    className={`absolute inset-x-4 top-1/2 h-px -translate-y-1/2 ${
+                                                        isLinkedToNext ? 'bg-blue-500/45' : 'bg-slate-800'
+                                                    }`}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        set({
+                                                            blockName: toggleCardMergeLink(blockName, idx + 1, cards.length),
+                                                        })
+                                                    }
+                                                    title={
+                                                        isLinkedToNext
+                                                            ? 'Натисніть, щоб роз’єднати картки'
+                                                            : 'Об’єднати сусідні картки в одну велику'
+                                                    }
+                                                    className={
+                                                        isLinkedToNext
+                                                            ? 'relative z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-blue-500 bg-blue-600/25 px-3 py-1 text-[11px] font-semibold text-blue-300 shadow-sm shadow-blue-500/20 transition hover:bg-blue-600/35'
+                                                            : 'relative z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-[11px] font-medium text-slate-400 transition hover:border-blue-500/60 hover:text-blue-300'
+                                                    }
+                                                >
+                                                    {isLinkedToNext ? (
+                                                        <>
+                                                            <Link2 className="h-3.5 w-3.5" />
+                                                            <span>Об’єднано</span>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Unlink2 className="h-3.5 w-3.5" />
+                                                            <span>Об’єднати</span>
+                                                        </>
+                                                    )}
+                                                </button>
+                                            </div>
                                         )}
                                     </div>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <IconSelect
-                                            value={card.icon || ''}
-                                            onChange={(v) => updateCard(idx, { icon: v })}
-                                        />
-                                        <ColorSelect
-                                            value={card.color || 'blue'}
-                                            onChange={(v) => updateCard(idx, { color: v })}
-                                        />
-                                    </div>
-                                </div>
-                            ))}
+                                )
+                            })}
                         </div>
                     </div>
                 )

@@ -23,6 +23,7 @@ import {
 import { RichText } from '@payloadcms/richtext-lexical/react'
 
 import { getColorClasses } from '@/lib/cms-colors'
+import { groupMergedCards } from '@/lib/card-grid-merge'
 import type { LinkList, LinkListItem } from '@/lib/link-lists'
 import type { PageDynamicData } from '@/lib/pages'
 import { AnimatedCounter } from '@/components/animated-counter'
@@ -124,6 +125,7 @@ type Block =
       }
     | {
           blockType: 'cardGrid'
+          blockName?: string | null
           sectionIcon?: string
           sectionColor?: string
           background?: 'default' | 'muted' | 'transparent'
@@ -1744,6 +1746,7 @@ const GRID_COLS: Record<string, string> = {
 }
 
 function CardGridBlock({
+    blockName,
     sectionIcon,
     sectionColor = 'blue',
     background = 'transparent',
@@ -1764,6 +1767,43 @@ function CardGridBlock({
     const SectionIcon = getLucideIcon(sectionIcon)
     const sc = getColorClasses(sectionColor)
     const isBand = background === 'default' || background === 'muted'
+    const groups = groupMergedCards(safeCards, blockName)
+    const maxCols = Math.max(1, Number(columns) || 3)
+
+    const renderCardInner = (card: CardData) => {
+        const c = getColorClasses(card.color)
+        const Icon = getLucideIcon(card.icon)
+        return (
+            <div className="flex items-start gap-4">
+                {Icon && (
+                    <div className={`mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${c.iconBg}`}>
+                        <Icon className={`h-5 w-5 ${c.iconText}`} />
+                    </div>
+                )}
+                <div className="min-w-0 flex-1">
+                    <h3 className="flex items-center gap-1 text-lg font-semibold">
+                        {card.title}
+                        {card.href && <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                    </h3>
+                    {card.description && (
+                        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                            {card.description}
+                        </p>
+                    )}
+                    {card.bullets && card.bullets.length > 0 && (
+                        <ul className="mt-3 space-y-2">
+                            {card.bullets.map((b, bIdx) => (
+                                <li key={bIdx} className="flex items-start gap-2 text-sm text-muted-foreground">
+                                    <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${c.iconText}`} />
+                                    <span>{b.text}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            </div>
+        )
+    }
 
     const content = (
         <>
@@ -1781,67 +1821,127 @@ function CardGridBlock({
                 </div>
             )}
             <div className={`grid grid-cols-1 gap-5 ${GRID_COLS[columns] ?? GRID_COLS['3']}`}>
-                {safeCards.map((card, i) => {
-                    const c = getColorClasses(card.color)
-                    const Icon = getLucideIcon(card.icon)
-                    const inner = (
-                        <div className="flex items-start gap-4">
-                            {Icon && (
-                                <div className={`mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${c.iconBg}`}>
-                                    <Icon className={`h-5 w-5 ${c.iconText}`} />
-                                </div>
-                            )}
-                            <div className="min-w-0 flex-1">
-                                <h3 className="flex items-center gap-1 text-lg font-semibold">
-                                    {card.title}
-                                    {card.href && <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
-                                </h3>
-                                {card.description && (
-                                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                                        {card.description}
-                                    </p>
-                                )}
-                                {card.bullets && card.bullets.length > 0 && (
-                                    <ul className="mt-3 space-y-2">
-                                        {card.bullets.map((b, bIdx) => (
-                                            <li key={bIdx} className="flex items-start gap-2 text-sm text-muted-foreground">
-                                                <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${c.iconText}`} />
-                                                <span>{b.text}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
+                {groups.map((group) => {
+                    if (group.length === 1) {
+                        const { card, index } = group[0]
+                        const c = getColorClasses(card.color)
+                        const inner = renderCardInner(card)
+                        const cls = `rounded-xl border bg-card p-6 transition dark:border-gray-800 dark:bg-gray-900/90 ${
+                            card.href ? `hover:shadow-md ${c.border}` : 'hover:shadow-sm'
+                        }`
+                        if (editMode && onSelectCard) {
+                            return (
+                                <button
+                                    key={index}
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation()
+                                        onSelectCard(index)
+                                    }}
+                                    className={`block h-full w-full cursor-pointer text-left ${cls} hover:border-blue-500`}
+                                >
+                                    {inner}
+                                </button>
+                            )
+                        }
+                        if (card.href) {
+                            return (
+                                <SmartActionLink key={index} href={card.href} className={`block h-full ${cls}`}>
+                                    {inner}
+                                </SmartActionLink>
+                            )
+                        }
+                        return (
+                            <div key={index} className={`h-full ${cls}`}>
+                                {inner}
                             </div>
-                        </div>
-                    )
-                    const cls = `rounded-xl border bg-card p-6 transition dark:border-gray-800 dark:bg-gray-900/90 ${
-                        card.href ? `hover:shadow-md ${c.border}` : 'hover:shadow-sm'
-                    }`
-                    if (editMode && onSelectCard) {
-                        return (
-                            <button
-                                key={i}
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation()
-                                    onSelectCard(i)
-                                }}
-                                className={`block h-full w-full cursor-pointer text-left ${cls} hover:border-blue-500`}
-                            >
-                                {inner}
-                            </button>
                         )
                     }
-                    if (card.href) {
-                        return (
-                            <SmartActionLink key={i} href={card.href} className={`block h-full ${cls}`}>
-                                {inner}
-                            </SmartActionLink>
-                        )
-                    }
+
+                    const span = Math.min(group.length, maxCols)
+                    const spanCls =
+                        columns === '1'
+                            ? ''
+                            : columns === '2'
+                              ? span >= 2
+                                  ? 'sm:col-span-2'
+                                  : ''
+                              : columns === '3'
+                                ? span === 2
+                                    ? 'sm:col-span-2'
+                                    : span >= 3
+                                      ? 'sm:col-span-2 lg:col-span-3'
+                                      : ''
+                                : span === 2
+                                  ? 'sm:col-span-2'
+                                  : span === 3
+                                    ? 'sm:col-span-2 lg:col-span-3'
+                                    : span >= 4
+                                      ? 'sm:col-span-2 lg:col-span-4'
+                                      : ''
+
+                    const singleRowMerged = columns !== '1' && group.length <= maxCols
+                    const innerGridCls =
+                        columns === '1'
+                            ? 'flex flex-col divide-y divide-border/60 dark:divide-gray-800/80'
+                            : singleRowMerged
+                              ? span === 2
+                                  ? 'grid grid-cols-1 divide-y divide-border/60 sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-gray-800/80'
+                                  : span === 3
+                                    ? 'grid grid-cols-1 divide-y divide-border/60 sm:grid-cols-2 lg:grid-cols-3 lg:divide-x lg:divide-y-0 dark:divide-gray-800/80'
+                                    : 'grid grid-cols-1 divide-y divide-border/60 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0 dark:divide-gray-800/80'
+                              : 'grid grid-cols-1 gap-6 sm:grid-cols-2'
+
+                    const itemPadCls =
+                        columns === '1'
+                            ? 'py-5 first:pt-0 last:pb-0'
+                            : singleRowMerged
+                              ? span === 2
+                                  ? 'py-4 first:pt-0 last:pb-0 sm:py-0 sm:px-6 first:sm:pl-0 last:sm:pr-0'
+                                  : 'py-4 first:pt-0 last:pb-0 lg:py-0 lg:px-6 first:lg:pl-0 last:lg:pr-0'
+                              : ''
+
                     return (
-                        <div key={i} className={`h-full ${cls}`}>
-                            {inner}
+                        <div
+                            key={`merged-${group[0].index}`}
+                            className={`h-full rounded-xl border bg-card p-6 transition hover:shadow-sm dark:border-gray-800 dark:bg-gray-900/90 ${spanCls}`}
+                        >
+                            <div className={innerGridCls}>
+                                {group.map(({ card, index }) => {
+                                    const inner = renderCardInner(card)
+                                    if (editMode && onSelectCard) {
+                                        return (
+                                            <button
+                                                key={index}
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation()
+                                                    onSelectCard(index)
+                                                }}
+                                                className={`block w-full cursor-pointer rounded-lg text-left transition hover:bg-blue-500/10 ${itemPadCls}`}
+                                            >
+                                                {inner}
+                                            </button>
+                                        )
+                                    }
+                                    if (card.href) {
+                                        return (
+                                            <SmartActionLink
+                                                key={index}
+                                                href={card.href}
+                                                className={`block transition hover:opacity-85 ${itemPadCls}`}
+                                            >
+                                                {inner}
+                                            </SmartActionLink>
+                                        )
+                                    }
+                                    return (
+                                        <div key={index} className={itemPadCls}>
+                                            {inner}
+                                        </div>
+                                    )
+                                })}
+                            </div>
                         </div>
                     )
                 })}

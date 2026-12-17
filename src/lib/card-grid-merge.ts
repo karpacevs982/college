@@ -1,0 +1,81 @@
+const MERGE_TAG_RE = /\s*\[merge:([0-9,\s]*)\]/i
+
+/**
+ * Повертає набір індексів карток (1..N-1), які об'єднані з попередньою карткою (i - 1).
+ * Зберігається всередині стандартного поля Payload `blockName`, тому не потребує
+ * змін схеми SQLite на сервері.
+ */
+export function parseMergedCardLinks(blockName?: string | null): Set<number> {
+    const result = new Set<number>()
+    if (!blockName) return result
+    const match = blockName.match(MERGE_TAG_RE)
+    if (!match?.[1]) return result
+    for (const part of match[1].split(',')) {
+        const n = Number(part.trim())
+        if (Number.isInteger(n) && n >= 1) {
+            result.add(n)
+        }
+    }
+    return result
+}
+
+export function serializeMergedCardLinks(
+    blockName: string | null | undefined,
+    linked: Set<number>,
+    totalCards: number,
+): string {
+    const base = (blockName ?? '').replace(MERGE_TAG_RE, '').trim()
+    const valid = Array.from(linked)
+        .filter((n) => Number.isInteger(n) && n >= 1 && n < totalCards)
+        .sort((a, b) => a - b)
+
+    if (valid.length === 0) return base
+    const tag = `[merge:${valid.join(',')}]`
+    return base ? `${base} ${tag}` : tag
+}
+
+export function toggleCardMergeLink(
+    blockName: string | null | undefined,
+    cardIndex: number,
+    totalCards: number,
+): string {
+    const linked = parseMergedCardLinks(blockName)
+    if (linked.has(cardIndex)) {
+        linked.delete(cardIndex)
+    } else if (cardIndex >= 1 && cardIndex < totalCards) {
+        linked.add(cardIndex)
+    }
+    return serializeMergedCardLinks(blockName, linked, totalCards)
+}
+
+export function remapMergedLinksOnDelete(
+    blockName: string | null | undefined,
+    deletedIdx: number,
+    prevLength: number,
+): string {
+    const prev = parseMergedCardLinks(blockName)
+    const next = new Set<number>()
+    for (const idx of prev) {
+        if (idx === deletedIdx || idx === deletedIdx + 1) continue
+        next.add(idx > deletedIdx ? idx - 1 : idx)
+    }
+    return serializeMergedCardLinks(blockName, next, Math.max(0, prevLength - 1))
+}
+
+export function groupMergedCards<T>(
+    cards: T[],
+    blockName?: string | null,
+): Array<Array<{ card: T; index: number }>> {
+    const linked = parseMergedCardLinks(blockName)
+    const groups: Array<Array<{ card: T; index: number }>> = []
+
+    for (let i = 0; i < cards.length; i++) {
+        if (i > 0 && linked.has(i) && groups.length > 0) {
+            groups[groups.length - 1].push({ card: cards[i], index: i })
+        } else {
+            groups.push([{ card: cards[i], index: i }])
+        }
+    }
+
+    return groups
+}
