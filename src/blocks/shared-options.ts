@@ -98,6 +98,7 @@ export const ICON_OPTIONS = [
     { label: 'Інфо — Info', value: 'Info' },
     { label: 'Увага (коло) — AlertCircle', value: 'AlertCircle' },
     { label: 'Дім — Home', value: 'Home' },
+    { label: 'Ліжко/готель — Bed', value: 'Bed' },
     { label: 'Заклад — Building2', value: 'Building2' },
     { label: 'Літак — Plane', value: 'Plane' },
     { label: 'Вантажівка — Truck', value: 'Truck' },
