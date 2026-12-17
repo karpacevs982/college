@@ -263,7 +263,7 @@ export function AdminBar() {
         ? pathname.slice('/courses/'.length).split('/')[0]
         : ''
     const coursesEditHref = courseSlug
-        ? `/courses?edit=true&course=${encodeURIComponent(courseSlug)}`
+        ? `/courses/${encodeURIComponent(courseSlug)}?edit=true`
         : '/courses?edit=true'
 
     return (
@@ -314,7 +314,7 @@ export function AdminBar() {
                             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 font-semibold text-white transition hover:bg-blue-500"
                         >
                             <Pencil className="h-3.5 w-3.5" />
-                            <span>Редагувати курси</span>
+                            <span>{courseSlug ? 'Редагувати програму' : 'Редагувати курси'}</span>
                         </button>
                     ) : isNewsPage ? (
                         <button

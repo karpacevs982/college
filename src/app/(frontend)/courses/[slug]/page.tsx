@@ -17,6 +17,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import {
   getPayloadCourseBySlug,
+  getPayloadEditableCourseBySlug,
   getPayloadRelatedCourses,
 } from "@/lib/payload-courses";
 import {
@@ -26,6 +27,8 @@ import {
   LEVEL_LABELS,
 } from "@/lib/courseMeta";
 import Course from "@/components/Courses/Course/Course";
+import { isAuthenticatedAdmin } from "@/components/cms/CmsPageView";
+import { CourseDetailVisualEditor } from "@/components/cms/CourseDetailVisualEditor";
 
 export const dynamic = "force-dynamic";
 
@@ -71,8 +74,25 @@ function InfoRow({
   );
 }
 
-export default async function CoursePage({ params }: { params: Params }) {
+export default async function CoursePage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams?: Promise<{ edit?: string }>;
+}) {
   const { slug } = await params;
+  const sp = searchParams ? await searchParams : undefined;
+  const isAdminEdit = sp?.edit === "true" ? await isAuthenticatedAdmin() : false;
+
+  if (isAdminEdit) {
+    const editableCourse = await getPayloadEditableCourseBySlug(slug);
+    if (!editableCourse) {
+      notFound();
+    }
+    return <CourseDetailVisualEditor initialCourse={editableCourse} />;
+  }
+
   const course = await getPayloadCourseBySlug(slug);
 
   if (!course) {

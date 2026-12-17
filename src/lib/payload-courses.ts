@@ -174,3 +174,17 @@ export async function getPayloadEditableCourses(): Promise<EditableCourse[]> {
     })
     return (res.docs as unknown as Record<string, unknown>[]).map(mapCourseDocToEditable)
 }
+
+export async function getPayloadEditableCourseBySlug(
+    slug: string,
+): Promise<EditableCourse | null> {
+    const payload = await getPayload({ config })
+    const res = await payload.find({
+        collection: 'courses',
+        where: { slug: { equals: slug } },
+        limit: 1,
+        depth: 0,
+    })
+    const doc = res.docs[0] as unknown as Record<string, unknown> | undefined
+    return doc ? mapCourseDocToEditable(doc) : null
+}
