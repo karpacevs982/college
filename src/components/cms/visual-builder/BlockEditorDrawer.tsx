@@ -2868,6 +2868,170 @@ export function BlockEditorDrawer({
                 )
             }
 
+            case 'buttonGroup': {
+                type BtnItem = {
+                    label: string
+                    href: string
+                    color?: string
+                    variant?: 'solid' | 'outline'
+                }
+                const buttons = arr<BtnItem>('buttons')
+
+                const updateBtn = (idx: number, patch: Partial<BtnItem>) => {
+                    const next = [...buttons]
+                    next[idx] = { ...next[idx], ...patch }
+                    set({ buttons: next })
+                }
+
+                const moveBtn = (idx: number, dir: -1 | 1) => {
+                    const target = idx + dir
+                    if (target < 0 || target >= buttons.length) return
+                    const next = [...buttons]
+                    ;[next[idx], next[target]] = [next[target], next[idx]]
+                    set({ buttons: next })
+                }
+
+                return (
+                    <div className="space-y-4">
+                        <Field label="Вирівнювання кнопок">
+                            <select
+                                value={str('align') || 'center'}
+                                onChange={(e) => set({ align: e.target.value })}
+                                className={inputCls}
+                            >
+                                <option value="left">Ліворуч</option>
+                                <option value="center">По центру</option>
+                                <option value="right">Праворуч</option>
+                            </select>
+                        </Field>
+
+                        <div className="space-y-3 border-t border-slate-800 pt-4">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold tracking-wider text-sky-400 uppercase">
+                                    Кнопки ({buttons.length})
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        set({
+                                            buttons: [
+                                                ...buttons,
+                                                {
+                                                    label: `Кнопка ${buttons.length + 1}`,
+                                                    href: 'https://',
+                                                    color: 'blue',
+                                                    variant: 'solid',
+                                                },
+                                            ],
+                                        })
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500"
+                                >
+                                    <Plus className="h-3.5 w-3.5" /> Додати кнопку
+                                </button>
+                            </div>
+
+                            {buttons.map((btn, idx) => (
+                                <div
+                                    key={idx}
+                                    className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3.5"
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs font-semibold text-slate-300">
+                                            Кнопка #{idx + 1}
+                                        </span>
+                                        <div className="flex items-center gap-1">
+                                            <button
+                                                type="button"
+                                                disabled={idx === 0}
+                                                onClick={() => moveBtn(idx, -1)}
+                                                className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                            >
+                                                <ArrowUp className="h-3.5 w-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={idx === buttons.length - 1}
+                                                onClick={() => moveBtn(idx, 1)}
+                                                className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                            >
+                                                <ArrowDown className="h-3.5 w-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    set({ buttons: buttons.filter((_, i) => i !== idx) })
+                                                }
+                                                className="rounded p-1 text-red-400 hover:bg-red-950/50"
+                                            >
+                                                <Trash2 className="h-3.5 w-3.5" />
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <input
+                                        type="text"
+                                        value={btn.label || ''}
+                                        onChange={(e) => updateBtn(idx, { label: e.target.value })}
+                                        placeholder="Напис на кнопці (напр. Подати заяву)"
+                                        className={inputCls}
+                                    />
+
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <input
+                                            type="text"
+                                            value={btn.href || ''}
+                                            onChange={(e) => updateBtn(idx, { href: e.target.value })}
+                                            placeholder="Посилання (https://... або /contacts)"
+                                            className={`${inputCls} min-w-[150px] flex-1`}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setPdfTarget(() => (doc: PickedDocument) => {
+                                                    const shouldFillLabel =
+                                                        !btn.label?.trim() ||
+                                                        btn.label === 'Перейти' ||
+                                                        btn.label.startsWith('Кнопка ')
+                                                    updateBtn(idx, {
+                                                        href: doc.href,
+                                                        ...(shouldFillLabel ? { label: doc.title } : {}),
+                                                    })
+                                                })
+                                            }
+                                            title="Обрати файл із бази (PDF, Word, Excel, PowerPoint)"
+                                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-blue-500/50 bg-blue-600/20 px-2.5 py-2 text-xs font-semibold text-sky-300 transition hover:bg-blue-600 hover:text-white"
+                                        >
+                                            <Plus className="h-3.5 w-3.5" />
+                                            <span>Файл</span>
+                                        </button>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <ColorSelect
+                                            value={btn.color || 'blue'}
+                                            onChange={(v) => updateBtn(idx, { color: v })}
+                                        />
+                                        <select
+                                            value={btn.variant || 'solid'}
+                                            onChange={(e) =>
+                                                updateBtn(idx, {
+                                                    variant: e.target.value === 'outline' ? 'outline' : 'solid',
+                                                })
+                                            }
+                                            className={inputCls}
+                                        >
+                                            <option value="solid">Залита кнопка</option>
+                                            <option value="outline">Контурна кнопка</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )
+            }
+
             case 'accordionFaq': {
                 type AccordionLinkItem = {
                     label: string
@@ -3869,6 +4033,236 @@ export function BlockEditorDrawer({
                                     </div>
                                 )
                             })}
+                        </div>
+                    </div>
+                )
+            }
+
+            case 'dataTable': {
+                const rawTable = (block.tableData as { headers?: unknown; rows?: unknown } | undefined) ?? {}
+                const headers: string[] = Array.isArray(rawTable.headers)
+                    ? rawTable.headers.map((h) => String(h ?? ''))
+                    : ['№', 'Назва', 'Опис']
+                const colCount = Math.max(headers.length, 1)
+                const rows: string[][] = Array.isArray(rawTable.rows)
+                    ? rawTable.rows.map((r) =>
+                          Array.from({ length: colCount }, (_, ci) =>
+                              Array.isArray(r) ? String(r[ci] ?? '') : '',
+                          ),
+                      )
+                    : []
+
+                const updateTable = (nextHeaders: string[], nextRows: string[][]) => {
+                    set({
+                        tableData: {
+                            headers: nextHeaders,
+                            rows: nextRows,
+                        },
+                    })
+                }
+
+                const moveRow = (idx: number, dir: -1 | 1) => {
+                    const target = idx + dir
+                    if (target < 0 || target >= rows.length) return
+                    const next = [...rows]
+                    ;[next[idx], next[target]] = [next[target], next[idx]]
+                    updateTable(headers, next)
+                }
+
+                return (
+                    <div className="space-y-4">
+                        <Field label="Заголовок таблиці">
+                            <input
+                                type="text"
+                                value={str('title')}
+                                onChange={(e) => set({ title: e.target.value })}
+                                placeholder="Напр. Інструктори та екзаменатори"
+                                className={inputCls}
+                            />
+                        </Field>
+                        <Field label="Опис / підзаголовок">
+                            <textarea
+                                rows={2}
+                                value={str('description')}
+                                onChange={(e) => set({ description: e.target.value })}
+                                className={inputCls}
+                            />
+                        </Field>
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field label="Колір шапки таблиці">
+                                <ColorSelect
+                                    value={str('headerColor') || 'blue'}
+                                    onChange={(v) => set({ headerColor: v })}
+                                />
+                            </Field>
+                            <Field label="Фон секції">
+                                <BgSelect
+                                    value={str('background') || 'transparent'}
+                                    onChange={(v) => set({ background: v })}
+                                />
+                            </Field>
+                        </div>
+                        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs text-slate-200">
+                            <input
+                                type="checkbox"
+                                checked={block.splitMultilineCells !== false}
+                                onChange={(e) => set({ splitMultilineCells: e.target.checked })}
+                                className="h-4 w-4 rounded accent-blue-600"
+                            />
+                            <span>Розділяти рядки всередині клітинки лінією (Enter = новий підрядок)</span>
+                        </label>
+
+                        {/* Колонки / шапка */}
+                        <div className="space-y-2.5 border-t border-slate-800 pt-4">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold tracking-wider text-sky-400 uppercase">
+                                    Колонки ({headers.length})
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const nextHeaders = [...headers, `Колонка ${headers.length + 1}`]
+                                        const nextRows = rows.map((r) => [...r, ''])
+                                        updateTable(nextHeaders, nextRows)
+                                    }}
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-slate-700"
+                                >
+                                    <Plus className="h-3.5 w-3.5" /> Колонка
+                                </button>
+                            </div>
+                            <p className="text-[11px] text-slate-400">
+                                Якщо всі назви колонок залишити порожніми — шапка таблиці буде прихована.
+                            </p>
+                            <div className="space-y-1.5">
+                                {headers.map((h, ci) => (
+                                    <div key={ci} className="flex items-center gap-1.5">
+                                        <span className="w-6 text-center text-xs text-slate-500">
+                                            {ci + 1}.
+                                        </span>
+                                        <input
+                                            type="text"
+                                            value={h}
+                                            onChange={(e) => {
+                                                const nextHeaders = [...headers]
+                                                nextHeaders[ci] = e.target.value
+                                                updateTable(nextHeaders, rows)
+                                            }}
+                                            placeholder={`Назва колонки ${ci + 1}`}
+                                            className={`${inputCls} flex-1`}
+                                        />
+                                        <button
+                                            type="button"
+                                            disabled={headers.length <= 1}
+                                            onClick={() => {
+                                                const nextHeaders = headers.filter((_, idx) => idx !== ci)
+                                                const nextRows = rows.map((r) =>
+                                                    r.filter((_, idx) => idx !== ci),
+                                                )
+                                                updateTable(nextHeaders, nextRows)
+                                            }}
+                                            title="Видалити колонку"
+                                            className="rounded p-1.5 text-red-400 hover:bg-red-950/50 disabled:opacity-30"
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Рядки */}
+                        <div className="space-y-3 border-t border-slate-800 pt-4">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold tracking-wider text-sky-400 uppercase">
+                                    Рядки ({rows.length})
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const firstColDefault =
+                                            headers[0]?.trim() === '№' ? String(rows.length + 1) : ''
+                                        const newRow = Array.from({ length: colCount }, (_, ci) =>
+                                            ci === 0 ? firstColDefault : '',
+                                        )
+                                        updateTable(headers, [...rows, newRow])
+                                    }}
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500"
+                                >
+                                    <Plus className="h-3.5 w-3.5" /> Додати рядок
+                                </button>
+                            </div>
+                            <p className="text-[11px] text-slate-400">
+                                Підказка: натисніть Enter всередині клітинки, щоб розділити її на кілька підрядків лінією.
+                            </p>
+
+                            {rows.map((row, ri) => (
+                                <div
+                                    key={ri}
+                                    className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3.5"
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs font-semibold text-slate-300">
+                                            Рядок #{ri + 1}
+                                        </span>
+                                        <div className="flex items-center gap-1">
+                                            <button
+                                                type="button"
+                                                disabled={ri === 0}
+                                                onClick={() => moveRow(ri, -1)}
+                                                className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                            >
+                                                <ArrowUp className="h-3.5 w-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={ri === rows.length - 1}
+                                                onClick={() => moveRow(ri, 1)}
+                                                className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                            >
+                                                <ArrowDown className="h-3.5 w-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    const next = rows.filter((_, i) => i !== ri)
+                                                    updateTable(headers, next)
+                                                }}
+                                                className="rounded p-1 text-red-400 hover:bg-red-950/50"
+                                            >
+                                                <Trash2 className="h-3.5 w-3.5" />
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {headers.map((h, ci) => {
+                                        const val = row[ci] ?? ''
+                                        const lineCount = val.split(/\r?\n/).length
+                                        const textareaRows = Math.min(8, Math.max(lineCount > 1 ? lineCount : 1, val.length > 70 ? 2 : 1))
+                                        return (
+                                            <div key={ci}>
+                                                <label className="mb-0.5 block text-[11px] font-medium text-slate-400">
+                                                    {h.trim() || `Колонка ${ci + 1}`}
+                                                </label>
+                                                <textarea
+                                                    rows={textareaRows}
+                                                    value={val}
+                                                    onChange={(e) => {
+                                                        const nextRows = rows.map((r, rIdx) =>
+                                                            rIdx === ri
+                                                                ? r.map((cell, cIdx) =>
+                                                                      cIdx === ci ? e.target.value : cell,
+                                                                  )
+                                                                : r,
+                                                        )
+                                                        updateTable(headers, nextRows)
+                                                    }}
+                                                    className={inputCls}
+                                                />
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            ))}
                         </div>
                     </div>
                 )

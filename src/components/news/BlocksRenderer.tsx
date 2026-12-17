@@ -266,6 +266,28 @@ type Block =
               description?: string
           }>
       }
+    | {
+          blockType: 'dataTable'
+          title?: string
+          description?: string
+          background?: 'default' | 'muted' | 'transparent'
+          headerColor?: string
+          splitMultilineCells?: boolean
+          tableData?: {
+              headers?: string[]
+              rows?: string[][]
+          } | null
+      }
+    | {
+          blockType: 'buttonGroup'
+          align?: 'left' | 'center' | 'right'
+          buttons: Array<{
+              label: string
+              href: string
+              color?: string
+              variant?: 'solid' | 'outline'
+          }>
+      }
     | { blockType: 'infoBanner'; variant: 'info' | 'warning' | 'success'; title?: string; content: unknown }
     | { blockType: 'linkListRef'; linkList?: { id: number | string } | number | string | null; displayMode?: 'grid' | 'list' | 'accordion'; showTitle?: boolean }
     | { blockType: string; [key: string]: unknown }
@@ -374,6 +396,10 @@ export function isFullWidthBlock(b: Block): boolean {
         }
         case 'mediaTextList': {
             const bg = (b as Extract<Block, { blockType: 'mediaTextList' }>).background
+            return bg === 'default' || bg === 'muted'
+        }
+        case 'dataTable': {
+            const bg = (b as Extract<Block, { blockType: 'dataTable' }>).background
             return bg === 'default' || bg === 'muted'
         }
         default:
@@ -1976,6 +2002,174 @@ function CardGridBlock({
     return <section className="my-10">{content}</section>
 }
 
+function DataTableBlock({
+    title,
+    description,
+    background = 'transparent',
+    headerColor = 'blue',
+    splitMultilineCells = true,
+    tableData,
+    editMode,
+}: Extract<Block, { blockType: 'dataTable' }> & { editMode?: boolean }) {
+    const headers = Array.isArray(tableData?.headers) ? tableData.headers : []
+    const rows = Array.isArray(tableData?.rows) ? tableData.rows : []
+    if (rows.length === 0 && headers.length === 0 && !editMode) return null
+
+    const colCount = Math.max(
+        headers.length,
+        rows.reduce((m, r) => (Array.isArray(r) ? Math.max(m, r.length) : m), 0),
+        1,
+    )
+    const c = getColorClasses(headerColor)
+    const isBand = background === 'default' || background === 'muted'
+    const showHeaders = headers.some((h) => String(h ?? '').trim().length > 0)
+
+    const inner = (
+        <>
+            {(title || description) && (
+                <div className="mb-6 space-y-2">
+                    {title && <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>}
+                    {description && <p className="max-w-3xl text-muted-foreground">{description}</p>}
+                </div>
+            )}
+            <div className="overflow-x-auto rounded-xl border border-gray-300 shadow-md dark:border-gray-700">
+                <table className="w-full border-collapse text-sm">
+                    {showHeaders && (
+                        <thead>
+                            <tr className={`bg-gradient-to-r ${c.gradient} text-white`}>
+                                {Array.from({ length: colCount }).map((_, idx) => (
+                                    <th
+                                        key={idx}
+                                        className="border border-white/20 px-4 py-3 text-left font-semibold"
+                                    >
+                                        {headers[idx] ?? ''}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                    )}
+                    <tbody>
+                        {rows.length === 0 ? (
+                            <tr>
+                                <td
+                                    colSpan={colCount}
+                                    className="bg-white px-4 py-6 text-center text-muted-foreground dark:bg-gray-900/90"
+                                >
+                                    Порожня таблиця — натисніть «Змінити», щоб додати рядки.
+                                </td>
+                            </tr>
+                        ) : (
+                            rows.map((row, rIdx) => {
+                                const cells = Array.isArray(row) ? row : []
+                                return (
+                                    <tr
+                                        key={rIdx}
+                                        className="bg-white transition-colors hover:bg-blue-50/70 dark:bg-gray-900/90 dark:hover:bg-blue-950/30"
+                                    >
+                                        {Array.from({ length: colCount }).map((__, cIdx) => {
+                                            const raw = String(cells[cIdx] ?? '')
+                                            const lines =
+                                                splitMultilineCells !== false ? raw.split(/\r?\n/) : [raw]
+                                            if (lines.length > 1) {
+                                                return (
+                                                    <td
+                                                        key={cIdx}
+                                                        className="border border-gray-300 p-0 align-top dark:border-gray-700"
+                                                    >
+                                                        {lines.map((line, lIdx) => (
+                                                            <p
+                                                                key={lIdx}
+                                                                className="border-b border-gray-300 px-4 py-2.5 last:border-b-0 dark:border-gray-700"
+                                                            >
+                                                                {line || '\u00A0'}
+                                                            </p>
+                                                        ))}
+                                                    </td>
+                                                )
+                                            }
+                                            return (
+                                                <td
+                                                    key={cIdx}
+                                                    className="whitespace-pre-line border border-gray-300 px-4 py-3 align-top dark:border-gray-700"
+                                                >
+                                                    {raw}
+                                                </td>
+                                            )
+                                        })}
+                                    </tr>
+                                )
+                            })
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        </>
+    )
+
+    if (isBand) {
+        return (
+            <section className={`${sectionBgClass(background)} py-12 md:py-16`}>
+                <div className="container mx-auto max-w-[1040px] px-4">{inner}</div>
+            </section>
+        )
+    }
+
+    return <section className="my-10">{inner}</section>
+}
+
+function ButtonGroupBlock({
+    align = 'center',
+    buttons,
+    editMode,
+}: Extract<Block, { blockType: 'buttonGroup' }> & { editMode?: boolean }) {
+    const valid = (Array.isArray(buttons) ? buttons : []).filter(
+        (btn) => String(btn?.label ?? '').trim() && String(btn?.href ?? '').trim(),
+    )
+    if (valid.length === 0) {
+        if (!editMode) return null
+        return (
+            <div className="my-6 rounded-xl border-2 border-dashed border-blue-500/40 bg-blue-500/5 px-4 py-4 text-center text-sm text-blue-500">
+                Порожній блок кнопок — натисніть «Змінити», щоб задати напис і посилання.
+            </div>
+        )
+    }
+
+    const alignCls =
+        align === 'left'
+            ? 'justify-start'
+            : align === 'right'
+              ? 'justify-end'
+              : 'justify-center'
+
+    return (
+        <div className={`my-6 flex flex-wrap items-center gap-3 ${alignCls}`}>
+            {valid.map((btn, idx) => {
+                const c = getColorClasses(btn.color)
+                const ext = isExternal(btn.href)
+                const isOutline = btn.variant === 'outline'
+                return (
+                    <SmartActionLink
+                        key={idx}
+                        href={btn.href}
+                        className={
+                            isOutline
+                                ? `inline-flex items-center gap-2 rounded-xl border-2 ${c.border} bg-transparent px-5 py-2.5 text-sm font-semibold ${c.iconText} transition hover:bg-muted/60`
+                                : `inline-flex items-center gap-2 rounded-xl bg-gradient-to-r ${c.gradient} px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:opacity-95`
+                        }
+                    >
+                        <span>{btn.label}</span>
+                        {ext ? (
+                            <ExternalLink className="h-4 w-4 shrink-0" />
+                        ) : (
+                            <ArrowRight className="h-4 w-4 shrink-0" />
+                        )}
+                    </SmartActionLink>
+                )
+            })}
+        </div>
+    )
+}
+
 const BANNER_STYLES: Record<string, { wrap: string; icon: LucideIcon; iconColor: string }> = {
     info: { wrap: 'border-blue-200 bg-blue-50 dark:border-blue-900/50 dark:bg-blue-900/15', icon: Info, iconColor: 'text-blue-600 dark:text-blue-400' },
     warning: { wrap: 'border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-900/15', icon: AlertTriangle, iconColor: 'text-amber-600 dark:text-amber-400' },
@@ -2227,6 +2421,22 @@ export function renderSingleBlock(
                 <MediaTextListBlock
                     key={key}
                     {...(b as Extract<Block, { blockType: 'mediaTextList' }>)}
+                />
+            )
+        case 'dataTable':
+            return (
+                <DataTableBlock
+                    key={key}
+                    {...(b as Extract<Block, { blockType: 'dataTable' }>)}
+                    editMode={opts.editMode}
+                />
+            )
+        case 'buttonGroup':
+            return (
+                <ButtonGroupBlock
+                    key={key}
+                    {...(b as Extract<Block, { blockType: 'buttonGroup' }>)}
+                    editMode={opts.editMode}
                 />
             )
         case 'infoBanner': {

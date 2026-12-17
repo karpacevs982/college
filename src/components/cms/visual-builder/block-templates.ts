@@ -416,6 +416,28 @@ export const BLOCK_TEMPLATES: BlockTemplate[] = [
         }),
     },
     {
+        blockType: 'dataTable',
+        label: 'Таблиця',
+        description: 'Довільна таблиця з колонками, рядками та підрядками всередині клітинок',
+        icon: 'ClipboardList',
+        category: 'content',
+        createDefault: () => ({
+            blockType: 'dataTable',
+            title: 'Нова таблиця',
+            description: '',
+            background: 'transparent',
+            headerColor: 'blue',
+            splitMultilineCells: true,
+            tableData: {
+                headers: ['№', 'Назва / ПІБ', 'Посада / Опис'],
+                rows: [
+                    ['1', 'Приклад рядка 1', 'Опис 1'],
+                    ['2', 'Приклад рядка 2', 'Пункт А\nПункт Б'],
+                ],
+            },
+        }),
+    },
+    {
         blockType: 'heading',
         label: 'Заголовок',
         description: 'Підзаголовок секції (H2, H3 або H4)',
@@ -494,6 +516,25 @@ export const BLOCK_TEMPLATES: BlockTemplate[] = [
             links: [
                 { label: 'Положення / документ 1', href: '/documents' },
                 { label: 'Контакти коледжу', href: '/contacts' },
+            ],
+        }),
+    },
+    {
+        blockType: 'buttonGroup',
+        label: 'Кнопки з посиланням',
+        description: 'Одна або кілька кнопок із довільним написом і посиланням',
+        icon: 'ExternalLink',
+        category: 'content',
+        createDefault: () => ({
+            blockType: 'buttonGroup',
+            align: 'center',
+            buttons: [
+                {
+                    label: 'Перейти',
+                    href: 'https://',
+                    color: 'blue',
+                    variant: 'solid',
+                },
             ],
         }),
     },

@@ -129,6 +129,21 @@ function sanitizeContentBlocks(rawBlocks: unknown): Array<Record<string, unknown
                 ...(b.title ? { title: String(b.title).trim() } : {}),
                 links,
             })
+        } else if (b.blockType === 'buttonGroup') {
+            const buttons = (Array.isArray(b.buttons) ? b.buttons : [])
+                .map((btn) => ({
+                    label: String(btn.label ?? '').trim(),
+                    href: String(btn.href ?? '').trim(),
+                    color: btn.color ? String(btn.color) : 'blue',
+                    variant: btn.variant === 'outline' ? 'outline' : 'solid',
+                }))
+                .filter((btn) => btn.label && btn.href)
+            if (buttons.length === 0) continue
+            out.push({
+                blockType: 'buttonGroup',
+                align: b.align === 'left' || b.align === 'right' ? b.align : 'center',
+                buttons,
+            })
         }
     }
 

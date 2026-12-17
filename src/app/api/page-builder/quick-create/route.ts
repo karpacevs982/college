@@ -4,6 +4,8 @@ import config from '@payload-config'
 import * as cheerio from 'cheerio'
 
 import { normalizePageSlug, pageSlugToHref, pathnameToPageSlug } from '@/lib/page-slug'
+import { instructorsData, instructorsHeaders } from '@/lib/part-147/instructors'
+import { subjectsData, subjectsNotes } from '@/lib/part-147/subjects'
 
 export const dynamic = 'force-dynamic'
 
@@ -385,6 +387,115 @@ function getAdoptPreset(slug: string): {
                             variant: 'solid',
                         },
                     ],
+                },
+            ],
+        }
+    }
+
+    if (slug === 'part-147/staff') {
+        const halfSubjects = Math.ceil(subjectsData.length / 2)
+        const leftSubjects = subjectsData.slice(0, halfSubjects)
+        const rightSubjects = subjectsData.slice(halfSubjects)
+        const subjectRows = leftSubjects.map((s, idx) => {
+            const leftCell = `${s.id} — ${s.name}`
+            const right = rightSubjects[idx]
+            const rightCell = right ? `${right.id} — ${right.name}` : ''
+            return [leftCell, rightCell]
+        })
+
+        return {
+            title: 'Кадровий склад Організації PART-147',
+            blocks: [
+                {
+                    blockType: 'hero',
+                    variant: 'gradient',
+                    badgeText: 'Організація PART-147',
+                    badgeIcon: 'Users',
+                    accentColor: 'blue',
+                    title: 'Кадровий склад Організації PART-147',
+                    subtitle: 'Керівний склад, інструктори, екзаменатори та експерти з оцінювання практичних навичок',
+                    ctaLabel: 'Повернутися до PART-147',
+                    ctaHref: '/part-147',
+                },
+                {
+                    blockType: 'mediaTextList',
+                    title: 'КЕРІВНИЙ СКЛАД ОРГАНІЗАЦІЇ PART-147',
+                    imagePosition: 'left',
+                    imageFit: 'cover',
+                    background: 'transparent',
+                    items: [
+                        {
+                            externalUrl: '/staff/part-147/andrus.jpeg',
+                            badge: 'Відповідальний керівник',
+                            title: 'Анатолій Олександрович АНДРУСЕВИЧ',
+                            subtitle: 'Начальник коледжу, доктор технічних наук, професор',
+                            description: 'Відповідальний керівник Організації PART-147',
+                        },
+                        {
+                            externalUrl: '/staff/part-147/vlas2.0.jpg',
+                            badge: 'Керівник з якості',
+                            title: 'Дмитро Петрович ВЛАСЕНКОВ',
+                            subtitle: 'Заступник начальника коледжу з навчально-наукової роботи, викладач вищої категорії',
+                            description: 'Керівник з якості Організації PART-147',
+                        },
+                        {
+                            externalUrl: '/staff/part-147/sytnyk.jpeg',
+                            badge: 'Теоретична підготовка',
+                            title: 'Сергій Олександрович СИТНИК',
+                            subtitle: 'Завідувач відділення «Експлуатація та ремонт авіатехніки», викладач вищої категорії',
+                            description: 'Керівник з теоретичної підготовки Організації PART-147',
+                        },
+                        {
+                            externalUrl: '/staff/part-147/baharev.jpeg',
+                            badge: 'Практична підготовка',
+                            title: 'Андрій Олександрович БАХАРЄВ',
+                            subtitle: 'Завідувач навчальної (виробничої) практики коледжу, викладач вищої категорії',
+                            description: 'Керівник з практичної підготовки Організації PART-147',
+                        },
+                        {
+                            externalUrl: '/staff/part-147/kyslenko.jpeg',
+                            badge: 'Проведення екзаменів',
+                            title: 'Володимир Анатолійович КИСЛЕНКО',
+                            subtitle: 'Керівник з проведення екзаменів Організації PART-147',
+                        },
+                    ],
+                },
+                {
+                    blockType: 'dataTable',
+                    title: 'ІНСТРУКТОРИ, ЕКЗАМЕНАТОРИ ТА ЕКСПЕРТИ З ОЦІНЮВАННЯ ПРАКТИЧНИХ НАВИЧОК',
+                    background: 'muted',
+                    headerColor: 'blue',
+                    splitMultilineCells: true,
+                    tableData: {
+                        headers: instructorsHeaders.map((h) => h.name),
+                        rows: instructorsData.map((item, i) => [
+                            String(i + 1),
+                            item.name,
+                            item.positions.join('\n'),
+                            item.competencies.join('\n'),
+                        ]),
+                    },
+                },
+                {
+                    blockType: 'dataTable',
+                    title: 'Перелік модулів підготовки PART-147',
+                    background: 'transparent',
+                    headerColor: 'indigo',
+                    splitMultilineCells: false,
+                    tableData: {
+                        headers: ['Модулі (частина 1)', 'Модулі (частина 2)'],
+                        rows: subjectRows,
+                    },
+                },
+                {
+                    blockType: 'infoBanner',
+                    variant: 'info',
+                    title: 'Примітка',
+                    content: lexicalParagraphs([
+                        'У таблиці під записом «B1» без цифрових індексів мається на увазі усі можливі підвиди доступні, згідно ліцензії організації PART-147 (В1.1,1.3).',
+                        'Аналогічно для запису «B2» (В2). Інструктори з теоретичної підготовки з модулів які мають практичну частину є одночасно і інструкторами з практичної підготовки.',
+                        ...subjectsNotes.map((n) => `• ${n.title}`),
+                    ]),
                 },
             ],
         }

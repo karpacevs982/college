@@ -28,6 +28,16 @@ export type EditableNewsBlock =
           title?: string
           links: Array<{ label: string; href: string }>
       }
+    | {
+          blockType: 'buttonGroup'
+          align?: 'left' | 'center' | 'right'
+          buttons: Array<{
+              label: string
+              href: string
+              color?: string
+              variant?: 'solid' | 'outline'
+          }>
+      }
 
 export type EditableNewsItem = {
     id: number | string
@@ -144,6 +154,21 @@ export function mapPayloadNewsToEditable(doc: Record<string, unknown>): Editable
                     return {
                         label: String(obj.label ?? ''),
                         href: String(obj.href ?? ''),
+                    }
+                }),
+            })
+        } else if (bt === 'buttonGroup') {
+            const btns = Array.isArray(b.buttons) ? b.buttons : []
+            content.push({
+                blockType: 'buttonGroup',
+                align: b.align === 'left' || b.align === 'right' ? b.align : 'center',
+                buttons: btns.map((btn) => {
+                    const obj = (btn ?? {}) as Record<string, unknown>
+                    return {
+                        label: String(obj.label ?? ''),
+                        href: String(obj.href ?? ''),
+                        color: obj.color ? String(obj.color) : 'blue',
+                        variant: obj.variant === 'outline' ? 'outline' : 'solid',
                     }
                 }),
             })

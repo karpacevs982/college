@@ -1,9 +1,11 @@
 import type { CollectionConfig } from 'payload'
 
 import { AccordionFAQ } from '../blocks/AccordionFAQ'
+import { ButtonGroup } from '../blocks/ButtonGroup'
 import { CardGrid } from '../blocks/CardGrid'
 import { ContactsSection } from '../blocks/ContactsSection'
 import { CTABanner } from '../blocks/CTABanner'
+import { DataTable } from '../blocks/DataTable'
 import { DocumentHub } from '../blocks/DocumentHub'
 import { DynamicShowcase } from '../blocks/DynamicShowcase'
 import { ExpandableCards } from '../blocks/ExpandableCards'
@@ -168,6 +170,8 @@ export const Articles: CollectionConfig = {
                 PartnersStrip,
                 AccordionFAQ,
                 MediaTextList,
+                DataTable,
+                ButtonGroup,
                 Heading,
                 Paragraph,
                 InfoBanner,

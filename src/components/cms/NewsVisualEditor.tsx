@@ -27,6 +27,7 @@ import {
     Youtube,
 } from 'lucide-react'
 
+import { COLOR_OPTIONS } from '@/blocks/shared-options'
 import {
     lexicalToPlainText,
     plainTextToLexical,
@@ -1173,6 +1174,145 @@ export function NewsVisualEditor({
                                         ))}
                                     </div>
                                 )}
+
+                                {blk.blockType === 'buttonGroup' && (
+                                    <div className="space-y-2.5">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xs font-semibold text-muted-foreground">
+                                                    Кнопки ({blk.buttons.length}) · Вирівнювання:
+                                                </span>
+                                                <select
+                                                    value={blk.align || 'center'}
+                                                    onChange={(e) =>
+                                                        updateBlock(idx, {
+                                                            ...blk,
+                                                            align: e.target.value as 'left' | 'center' | 'right',
+                                                        })
+                                                    }
+                                                    className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs"
+                                                >
+                                                    <option value="left">Ліворуч</option>
+                                                    <option value="center">По центру</option>
+                                                    <option value="right">Праворуч</option>
+                                                </select>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    updateBlock(idx, {
+                                                        ...blk,
+                                                        buttons: [
+                                                            ...blk.buttons,
+                                                            {
+                                                                label: 'Перейти',
+                                                                href: 'https://',
+                                                                color: 'blue',
+                                                                variant: 'solid',
+                                                            },
+                                                        ],
+                                                    })
+                                                }
+                                                className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white"
+                                            >
+                                                <Plus className="h-3.5 w-3.5" /> Додати кнопку
+                                            </button>
+                                        </div>
+
+                                        {blk.buttons.map((btn, bIdx) => (
+                                            <div
+                                                key={bIdx}
+                                                className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-background/60 p-2.5"
+                                            >
+                                                <input
+                                                    type="text"
+                                                    value={btn.label}
+                                                    onChange={(e) => {
+                                                        const nextBtns = [...blk.buttons]
+                                                        nextBtns[bIdx] = { ...nextBtns[bIdx], label: e.target.value }
+                                                        updateBlock(idx, { ...blk, buttons: nextBtns })
+                                                    }}
+                                                    placeholder="Напис на кнопці"
+                                                    className="min-w-[140px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium"
+                                                />
+                                                <input
+                                                    type="text"
+                                                    value={btn.href}
+                                                    onChange={(e) => {
+                                                        const nextBtns = [...blk.buttons]
+                                                        nextBtns[bIdx] = { ...nextBtns[bIdx], href: e.target.value }
+                                                        updateBlock(idx, { ...blk, buttons: nextBtns })
+                                                    }}
+                                                    placeholder="https://... або /шлях"
+                                                    className="min-w-[160px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setPdfTarget(() => (doc: PickedDocument) => {
+                                                            const nextBtns = [...blk.buttons]
+                                                            const shouldFill =
+                                                                !nextBtns[bIdx].label?.trim() ||
+                                                                nextBtns[bIdx].label === 'Перейти'
+                                                            nextBtns[bIdx] = {
+                                                                ...nextBtns[bIdx],
+                                                                href: doc.href,
+                                                                ...(shouldFill ? { label: doc.title } : {}),
+                                                            }
+                                                            updateBlock(idx, { ...blk, buttons: nextBtns })
+                                                        })
+                                                    }
+                                                    className="cursor-pointer rounded-lg border border-blue-500/40 bg-blue-500/10 px-2.5 py-1.5 text-xs font-semibold text-blue-600 dark:text-sky-300"
+                                                >
+                                                    Файл
+                                                </button>
+                                                <select
+                                                    value={btn.color || 'blue'}
+                                                    onChange={(e) => {
+                                                        const nextBtns = [...blk.buttons]
+                                                        nextBtns[bIdx] = { ...nextBtns[bIdx], color: e.target.value }
+                                                        updateBlock(idx, { ...blk, buttons: nextBtns })
+                                                    }}
+                                                    className="rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
+                                                >
+                                                    {COLOR_OPTIONS.map((c) => (
+                                                        <option key={c.value} value={c.value}>
+                                                            {c.label}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                <select
+                                                    value={btn.variant || 'solid'}
+                                                    onChange={(e) => {
+                                                        const nextBtns = [...blk.buttons]
+                                                        nextBtns[bIdx] = {
+                                                            ...nextBtns[bIdx],
+                                                            variant:
+                                                                e.target.value === 'outline' ? 'outline' : 'solid',
+                                                        }
+                                                        updateBlock(idx, { ...blk, buttons: nextBtns })
+                                                    }}
+                                                    className="rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
+                                                >
+                                                    <option value="solid">Залита</option>
+                                                    <option value="outline">Контур</option>
+                                                </select>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        updateBlock(idx, {
+                                                            ...blk,
+                                                            buttons: blk.buttons.filter((_, j) => j !== bIdx),
+                                                        })
+                                                    }
+                                                    className="cursor-pointer rounded-lg p-1.5 text-red-500 hover:bg-red-500/10"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         ))}
 
@@ -1275,6 +1415,27 @@ export function NewsVisualEditor({
                                 >
                                     <Link2 className="h-3.5 w-3.5 text-sky-500" />
                                     <span>Посилання</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        addBlock({
+                                            blockType: 'buttonGroup',
+                                            align: 'center',
+                                            buttons: [
+                                                {
+                                                    label: 'Перейти',
+                                                    href: 'https://',
+                                                    color: 'blue',
+                                                    variant: 'solid',
+                                                },
+                                            ],
+                                        })
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-muted"
+                                >
+                                    <ExternalLink className="h-3.5 w-3.5 text-emerald-500" />
+                                    <span>Кнопки</span>
                                 </button>
                             </div>
                         </div>
