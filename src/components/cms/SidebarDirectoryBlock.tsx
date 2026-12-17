@@ -178,11 +178,11 @@ export function SidebarDirectoryBlock({
                 </div>
             )}
 
-            <div className="grid items-start gap-6 lg:grid-cols-[310px_1fr]">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[310px_1fr] lg:gap-6">
                 {/* Ліва бічна панель вкладок */}
                 <aside
                     onClick={(e) => e.stopPropagation()}
-                    className="rounded-2xl border border-border/70 bg-card p-3 shadow-sm lg:sticky lg:top-24"
+                    className="min-w-0 w-full rounded-2xl border border-border/70 bg-card p-3 shadow-sm lg:sticky lg:top-24"
                 >
                     {showSearch && (
                         <div className="relative mb-3">
@@ -208,7 +208,7 @@ export function SidebarDirectoryBlock({
                     )}
 
                     {/* Мобільна горизонтальна стрічка вкладок */}
-                    <div className="flex gap-2 overflow-x-auto pb-1 lg:hidden">
+                    <div className="flex max-w-full gap-2 overflow-x-auto pb-1.5 lg:hidden">
                         {filteredTabs.map(({ tab, idx }) => {
                             const Icon = getIcon(tab.icon)
                             const tabHref = (tab.href || '').trim()
@@ -410,19 +410,19 @@ export function SidebarDirectoryBlock({
                 {/* Права панель контенту активної вкладки */}
                 <div
                     onClick={(e) => e.stopPropagation()}
-                    className="min-h-[340px] rounded-2xl border border-border/70 bg-card p-5 shadow-sm sm:p-8"
+                    className="min-h-[220px] min-w-0 w-full rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:min-h-[340px] sm:p-6 lg:p-8"
                 >
                     {activeTab ? (
                         <div className="space-y-6">
                             {/* Шапка активної вкладки */}
                             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/60 pb-5">
-                                <div className="flex items-start gap-4">
+                                <div className="flex min-w-0 items-start gap-3 sm:gap-4">
                                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
                                         <ActiveIcon className="h-6 w-6" />
                                     </div>
-                                    <div className="space-y-1">
+                                    <div className="min-w-0 flex-1 space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
+                                            <h3 className="break-words text-xl font-bold tracking-tight sm:text-2xl">
                                                 {activeTab.title}
                                             </h3>
                                             {activeTab.badge && (
@@ -432,7 +432,7 @@ export function SidebarDirectoryBlock({
                                             )}
                                         </div>
                                         {activeTab.description && (
-                                            <p className="text-sm leading-relaxed text-muted-foreground">
+                                            <p className="break-words text-sm leading-relaxed text-muted-foreground">
                                                 {activeTab.description}
                                             </p>
                                         )}
@@ -623,11 +623,11 @@ export function SidebarDirectoryBlock({
 
     if (isBand) {
         return (
-            <section className={`${bgCls} py-16 md:py-24`}>
+            <section className={`${bgCls} overflow-x-hidden py-10 sm:py-16 md:py-24`}>
                 <div className="container mx-auto px-4">{inner}</div>
             </section>
         )
     }
 
-    return <section className="my-10">{inner}</section>
+    return <section className="my-10 overflow-x-hidden">{inner}</section>
 }

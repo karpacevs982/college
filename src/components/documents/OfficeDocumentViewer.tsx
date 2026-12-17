@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { PdfCanvasViewer } from '@/components/documents/PdfCanvasViewer'
 import type { OfficePreviewData } from '@/lib/office-preview'
 
 export function OfficeDocumentViewer({
@@ -32,14 +33,7 @@ export function OfficeDocumentViewer({
     }, [preview.kind, slideCount])
 
     if (preview.kind === 'pdf' && inlineFileUrl) {
-        return (
-            <iframe
-                src={`${inlineFileUrl}#toolbar=0&navpanes=0`}
-                loading="lazy"
-                title="Документ"
-                className="h-[84vh] w-full rounded-2xl border bg-muted shadow-sm"
-            />
-        )
+        return <PdfCanvasViewer url={inlineFileUrl} downloadUrl={downloadUrl} />
     }
 
     if (preview.kind === 'word') {

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 
 import { OfficeDocumentViewer } from '@/components/documents/OfficeDocumentViewer'
+import { PdfCanvasViewer } from '@/components/documents/PdfCanvasViewer'
 import {
     PdfPickerModal,
     type PickedDocument,
@@ -995,11 +996,9 @@ export function DocumentDriveExplorer({
                                     ) : null}
                                 </div>
                             ) : isPdfEmbedUrl(activeFile.href) ? (
-                                <iframe
-                                    src={`${activeFile.href}#toolbar=0&navpanes=0`}
-                                    title="Документ"
-                                    className="h-full w-full border-none"
-                                />
+                                <div className="p-3 sm:p-5">
+                                    <PdfCanvasViewer url={activeFile.href} downloadUrl={activeFile.href} />
+                                </div>
                             ) : (
                                 <div className="flex h-full min-h-[50vh] flex-col items-center justify-center p-8 text-center">
                                     <a
