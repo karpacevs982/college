@@ -9,6 +9,8 @@ import {
 } from "@/components/ui/card";
 import { BackLink } from "@/components/common/BackLink/BackLink";
 
+export const dynamic = "force-dynamic";
+
 export default async function ContactsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const cmsOverride = await renderCmsOverride('part-147/contacts', searchParams);
   if (cmsOverride) return cmsOverride;

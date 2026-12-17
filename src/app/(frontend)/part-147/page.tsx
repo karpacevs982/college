@@ -4,6 +4,8 @@ import { LinksNavigation } from "@/components/Part-147/Navigation/LinksNavigatio
 import { PageTitle } from "@/components/common/PageTitle/PageTitle";
 import { SectionTitle } from "@/components/common/SectionTitle/SectionTitle";
 
+export const dynamic = "force-dynamic";
+
 export default async function Part147Page({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const cmsOverride = await renderCmsOverride('part-147', searchParams);
   if (cmsOverride) return cmsOverride;

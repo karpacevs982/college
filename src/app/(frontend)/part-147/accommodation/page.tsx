@@ -20,6 +20,8 @@ import {
 import Link from "next/link";
 import { BackLink } from "@/components/common/BackLink/BackLink";
 
+export const dynamic = "force-dynamic";
+
 export default async function AccommodationPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const cmsOverride = await renderCmsOverride('part-147/accommodation', searchParams);
   if (cmsOverride) return cmsOverride;

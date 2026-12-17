@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import { BackLink } from "@/components/common/BackLink/BackLink"
 
+export const dynamic = "force-dynamic"
+
 export default async function CertificatesPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const cmsOverride = await renderCmsOverride('part-147/certification', searchParams);
   if (cmsOverride) return cmsOverride;

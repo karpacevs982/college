@@ -255,6 +255,144 @@ function extractBlocksFromHtml(html: string, fallbackTitle: string): {
     return { extractedTitle, blocks: blocks.slice(0, 45) }
 }
 
+function getAdoptPreset(slug: string): {
+    title: string
+    blocks: Array<Record<string, unknown>>
+} | null {
+    if (slug === 'part-147/accommodation') {
+        return {
+            title: 'Розміщення слухачів PART-147',
+            blocks: [
+                {
+                    blockType: 'hero',
+                    variant: 'gradient',
+                    badgeText: 'Організація PART-147',
+                    badgeIcon: 'MapPin',
+                    accentColor: 'blue',
+                    title: 'Розміщення слухачів PART-147',
+                    subtitle: 'Готель на території коледжу (гуртожиток № 10, перший поверх)',
+                    ctaLabel: 'Повернутися до PART-147',
+                    ctaHref: '/part-147',
+                },
+                {
+                    blockType: 'infoBanner',
+                    variant: 'info',
+                    title: 'Розташування готелю — Гуртожиток № 10, перший поверх',
+                    content: lexicalParagraphs([
+                        'На території коледжу, на першому поверсі гуртожитку № 10, функціонує готель, де можуть розміщатися слухачі курсів Організації PART-147. Відстань від готелю до навчальних корпусів коледжу – близько 100 метрів.',
+                    ]),
+                },
+                {
+                    blockType: 'cardGrid',
+                    sectionIcon: 'Bed',
+                    sectionColor: 'blue',
+                    background: 'transparent',
+                    title: 'Типи номерів',
+                    columns: '3',
+                    cards: [
+                        {
+                            title: 'Одномісні',
+                            description: 'Кімнати для одного слухача',
+                            icon: 'Bed',
+                            color: 'blue',
+                        },
+                        {
+                            title: 'Двомісні',
+                            description: 'Кімнати для двох слухачів',
+                            icon: 'Bed',
+                            color: 'green',
+                        },
+                        {
+                            title: 'Тримісні',
+                            description: 'Кімнати для трьох слухачів',
+                            icon: 'Bed',
+                            color: 'purple',
+                        },
+                    ],
+                },
+                {
+                    blockType: 'cardGrid',
+                    sectionIcon: 'Home',
+                    sectionColor: 'blue',
+                    background: 'muted',
+                    title: 'Зручності та обладнання',
+                    description: 'Все необхідне для комфортного проживання',
+                    columns: '2',
+                    cards: [
+                        {
+                            title: 'Спільні приміщення',
+                            icon: 'Home',
+                            color: 'orange',
+                            bullets: [
+                                { text: 'Кухня — власна кухня з побутовою технікою і посудом на кожні дві кімнати' },
+                                { text: 'Санвузол — душова кабіна та бойлер на кожні дві кімнати' },
+                            ],
+                        },
+                        {
+                            title: 'У кімнатах',
+                            icon: 'Bed',
+                            color: 'green',
+                            bullets: [
+                                { text: 'Меблі — всі необхідні меблі для комфортного проживання' },
+                                { text: 'Телевізор — деякі кімнати оснащені телевізорами' },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    blockType: 'cardGrid',
+                    sectionIcon: 'Clock',
+                    sectionColor: 'blue',
+                    background: 'transparent',
+                    title: 'Вартість та умови',
+                    columns: '2',
+                    cards: [
+                        {
+                            title: 'Вартість проживання — 150 грн / добу',
+                            description: 'За одного слухача за одну добу (доступні ціни)',
+                            icon: 'DollarSign',
+                            color: 'blue',
+                        },
+                        {
+                            title: 'Заселення та виселення — гнучкий графік',
+                            description: 'Поселення та виселення до готелю відбувається у будь-який час доби',
+                            icon: 'Clock',
+                            color: 'green',
+                        },
+                    ],
+                },
+                {
+                    blockType: 'infoBanner',
+                    variant: 'warning',
+                    title: 'Важлива інформація',
+                    content: lexicalParagraphs([
+                        'Бронювання номерів: необхідно заздалегідь при подачі заявки на проходження підготовки.',
+                        'Правила проживання: адміністрація коледжу залишає за собою право передчасного виселення із готелю слухача, що проходить підготовку в Організації PART-147, у разі порушення ним правил внутрішнього розпорядку коледжу.',
+                    ]),
+                },
+                {
+                    blockType: 'ctaBanner',
+                    style: 'gradient',
+                    align: 'center',
+                    size: 'normal',
+                    accentColor: 'blue',
+                    title: 'Потрібна додаткова інформація?',
+                    subtitle: 'Контактна інформація щодо поселення доступна на сторінці контактів',
+                    buttons: [
+                        {
+                            label: 'Переглянути контакти',
+                            href: '/part-147/contacts',
+                            variant: 'solid',
+                        },
+                    ],
+                },
+            ],
+        }
+    }
+
+    return null
+}
+
 function buildStarterTemplate(
     template: 'landing' | 'standard' | 'blank' | 'documents',
     title: string,
@@ -410,12 +548,15 @@ export async function POST(req: NextRequest) {
             }
 
             const fallbackTitle = (body.title || slug).replace(/\s*\|\s*.*$/, '').trim() || slug
-            const { extractedTitle, blocks } = body.htmlSnippet
-                ? extractBlocksFromHtml(body.htmlSnippet, fallbackTitle)
-                : {
-                      extractedTitle: fallbackTitle,
-                      blocks: buildStarterTemplate('standard', fallbackTitle).content,
-                  }
+            const preset = getAdoptPreset(slug)
+            const { extractedTitle, blocks } = preset
+                ? { extractedTitle: preset.title, blocks: preset.blocks }
+                : body.htmlSnippet
+                  ? extractBlocksFromHtml(body.htmlSnippet, fallbackTitle)
+                  : {
+                        extractedTitle: fallbackTitle,
+                        blocks: buildStarterTemplate('standard', fallbackTitle).content,
+                    }
 
             const created = await payload.create({
                 collection: 'articles',

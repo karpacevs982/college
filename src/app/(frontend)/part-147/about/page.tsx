@@ -11,6 +11,8 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+export const dynamic = "force-dynamic";
+
 export default async function AboutPart147Page({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const cmsOverride = await renderCmsOverride('part-147/about', searchParams);
   if (cmsOverride) return cmsOverride;

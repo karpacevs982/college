@@ -6,6 +6,8 @@ import { TableHeader } from "@/components/Part-147/TableHeader/TableHeader";
 import { Note } from "@/components/Part-147/Note/Note";
 import { StaffTable } from "@/components/Part-147/StaffTable/StaffTable";
 
+export const dynamic = "force-dynamic";
+
 export default async function StaffPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const cmsOverride = await renderCmsOverride('part-147/staff', searchParams);
   if (cmsOverride) return cmsOverride;

@@ -10,6 +10,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, AlertCircle, BookOpen, Clock } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 const categories = [
   {
     level: "B1.1",
