@@ -275,6 +275,7 @@ type Block =
           splitMultilineCells?: boolean
           tableData?: {
               headers?: string[]
+              colWidths?: string[]
               rows?: string[][]
           } | null
       }
@@ -2002,6 +2003,13 @@ function CardGridBlock({
     return <section className="my-10">{content}</section>
 }
 
+function normalizeColWidth(raw?: string): string | undefined {
+    const trimmed = String(raw ?? '').trim()
+    if (!trimmed) return undefined
+    if (/^\d+(\.\d+)?$/.test(trimmed)) return `${trimmed}%`
+    return trimmed
+}
+
 function DataTableBlock({
     title,
     description,
@@ -2012,6 +2020,7 @@ function DataTableBlock({
     editMode,
 }: Extract<Block, { blockType: 'dataTable' }> & { editMode?: boolean }) {
     const headers = Array.isArray(tableData?.headers) ? tableData.headers : []
+    const colWidths = Array.isArray(tableData?.colWidths) ? tableData.colWidths : []
     const rows = Array.isArray(tableData?.rows) ? tableData.rows : []
     if (rows.length === 0 && headers.length === 0 && !editMode) return null
 
@@ -2020,6 +2029,8 @@ function DataTableBlock({
         rows.reduce((m, r) => (Array.isArray(r) ? Math.max(m, r.length) : m), 0),
         1,
     )
+    const normalizedWidths = Array.from({ length: colCount }, (_, idx) => normalizeColWidth(colWidths[idx]))
+    const hasCustomWidths = normalizedWidths.some(Boolean)
     const c = getColorClasses(headerColor)
     const isBand = background === 'default' || background === 'muted'
     const showHeaders = headers.some((h) => String(h ?? '').trim().length > 0)
@@ -2033,14 +2044,21 @@ function DataTableBlock({
                 </div>
             )}
             <div className="overflow-x-auto rounded-xl border border-gray-300 shadow-md dark:border-gray-700">
-                <table className="w-full border-collapse text-sm">
+                <table className={`w-full border-collapse text-sm ${hasCustomWidths ? 'md:table-fixed' : ''}`}>
+                    {hasCustomWidths && (
+                        <colgroup>
+                            {normalizedWidths.map((w, idx) => (
+                                <col key={idx} style={w ? { width: w } : undefined} />
+                            ))}
+                        </colgroup>
+                    )}
                     {showHeaders && (
                         <thead>
                             <tr className={`bg-gradient-to-r ${c.gradient} text-white`}>
                                 {Array.from({ length: colCount }).map((_, idx) => (
                                     <th
                                         key={idx}
-                                        className="border border-white/20 px-4 py-3 text-left font-semibold"
+                                        className="break-words border border-white/20 px-4 py-3 text-left font-semibold"
                                     >
                                         {headers[idx] ?? ''}
                                     </th>
@@ -2074,7 +2092,7 @@ function DataTableBlock({
                                                 return (
                                                     <td
                                                         key={cIdx}
-                                                        className="border border-gray-300 p-0 align-top dark:border-gray-700"
+                                                        className="break-words border border-gray-300 p-0 align-top dark:border-gray-700"
                                                     >
                                                         {lines.map((line, lIdx) => (
                                                             <p
@@ -2090,7 +2108,7 @@ function DataTableBlock({
                                             return (
                                                 <td
                                                     key={cIdx}
-                                                    className="whitespace-pre-line border border-gray-300 px-4 py-3 align-top dark:border-gray-700"
+                                                    className="whitespace-pre-line break-words border border-gray-300 px-4 py-3 align-top dark:border-gray-700"
                                                 >
                                                     {raw}
                                                 </td>

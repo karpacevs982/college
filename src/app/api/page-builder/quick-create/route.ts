@@ -468,6 +468,7 @@ function getAdoptPreset(slug: string): {
                     splitMultilineCells: true,
                     tableData: {
                         headers: instructorsHeaders.map((h) => h.name),
+                        colWidths: ['6%', '22%', '14%', '58%'],
                         rows: instructorsData.map((item, i) => [
                             String(i + 1),
                             item.name,
@@ -484,6 +485,7 @@ function getAdoptPreset(slug: string): {
                     splitMultilineCells: false,
                     tableData: {
                         headers: ['Модулі (частина 1)', 'Модулі (частина 2)'],
+                        colWidths: ['50%', '50%'],
                         rows: subjectRows,
                     },
                 },

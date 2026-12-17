@@ -255,6 +255,43 @@ const createStatements = [
     `CREATE INDEX IF NOT EXISTS _news_v_blocks_button_group_path_idx ON _news_v_blocks_button_group (_path)`,
     `CREATE INDEX IF NOT EXISTS _news_v_blocks_button_group_buttons_order_idx ON _news_v_blocks_button_group_buttons (_order)`,
     `CREATE INDEX IF NOT EXISTS _news_v_blocks_button_group_buttons_parent_id_idx ON _news_v_blocks_button_group_buttons (_parent_id)`,
+
+    // DataTable block for News
+    `CREATE TABLE IF NOT EXISTS news_blocks_data_table (
+        _order integer NOT NULL,
+        _parent_id integer NOT NULL,
+        _path text NOT NULL,
+        id text PRIMARY KEY NOT NULL,
+        title text,
+        description text,
+        background text DEFAULT 'transparent',
+        header_color text DEFAULT 'blue',
+        split_multiline_cells integer DEFAULT true,
+        table_data text,
+        block_name text,
+        FOREIGN KEY (_parent_id) REFERENCES news(id) ON UPDATE no action ON DELETE cascade
+    )`,
+    `CREATE TABLE IF NOT EXISTS _news_v_blocks_data_table (
+        _order integer NOT NULL,
+        _parent_id integer NOT NULL,
+        _path text NOT NULL,
+        id integer PRIMARY KEY NOT NULL,
+        title text,
+        description text,
+        background text DEFAULT 'transparent',
+        header_color text DEFAULT 'blue',
+        split_multiline_cells integer DEFAULT true,
+        table_data text,
+        _uuid text,
+        block_name text,
+        FOREIGN KEY (_parent_id) REFERENCES _news_v(id) ON UPDATE no action ON DELETE cascade
+    )`,
+    `CREATE INDEX IF NOT EXISTS news_blocks_data_table_order_idx ON news_blocks_data_table (_order)`,
+    `CREATE INDEX IF NOT EXISTS news_blocks_data_table_parent_id_idx ON news_blocks_data_table (_parent_id)`,
+    `CREATE INDEX IF NOT EXISTS news_blocks_data_table_path_idx ON news_blocks_data_table (_path)`,
+    `CREATE INDEX IF NOT EXISTS _news_v_blocks_data_table_order_idx ON _news_v_blocks_data_table (_order)`,
+    `CREATE INDEX IF NOT EXISTS _news_v_blocks_data_table_parent_id_idx ON _news_v_blocks_data_table (_parent_id)`,
+    `CREATE INDEX IF NOT EXISTS _news_v_blocks_data_table_path_idx ON _news_v_blocks_data_table (_path)`,
 ]
 
 const alterStatements = [

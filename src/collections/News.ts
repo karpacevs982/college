@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { ButtonGroup } from '../blocks/ButtonGroup'
+import { DataTable } from '../blocks/DataTable'
 import { Gallery } from '../blocks/Gallery'
 import { Heading } from '../blocks/Heading'
 import { ImageBlock } from '../blocks/ImageBlock'
@@ -174,7 +175,7 @@ export const News: CollectionConfig = {
             name: 'content',
             type: 'blocks',
             label: 'Контент',
-            blocks: [Paragraph, Heading, ImageBlock, Gallery, Youtube, LinkList, ButtonGroup],
+            blocks: [Paragraph, Heading, ImageBlock, Gallery, Youtube, LinkList, ButtonGroup, DataTable],
         },
     ],
 }

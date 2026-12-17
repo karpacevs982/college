@@ -144,6 +144,35 @@ function sanitizeContentBlocks(rawBlocks: unknown): Array<Record<string, unknown
                 align: b.align === 'left' || b.align === 'right' ? b.align : 'center',
                 buttons,
             })
+        } else if (b.blockType === 'dataTable') {
+            const rawTable = b.tableData ?? { headers: [], colWidths: [], rows: [] }
+            const headers = Array.isArray(rawTable.headers)
+                ? rawTable.headers.map((h) => String(h ?? ''))
+                : []
+            const colCount = Math.max(headers.length, 1)
+            const colWidths = Array.from({ length: colCount }, (_, ci) =>
+                Array.isArray(rawTable.colWidths) ? String(rawTable.colWidths[ci] ?? '') : '',
+            )
+            const rows = Array.isArray(rawTable.rows)
+                ? rawTable.rows.map((r) =>
+                      Array.from({ length: colCount }, (_, ci) =>
+                          Array.isArray(r) ? String(r[ci] ?? '') : '',
+                      ),
+                  )
+                : []
+            if (headers.length === 0 && rows.length === 0) continue
+            out.push({
+                blockType: 'dataTable',
+                ...(b.title ? { title: String(b.title).trim() } : {}),
+                ...(b.description ? { description: String(b.description).trim() } : {}),
+                headerColor: b.headerColor ? String(b.headerColor) : 'blue',
+                splitMultilineCells: b.splitMultilineCells !== false,
+                tableData: {
+                    headers,
+                    colWidths,
+                    rows,
+                },
+            })
         }
     }
 

@@ -38,6 +38,18 @@ export type EditableNewsBlock =
               variant?: 'solid' | 'outline'
           }>
       }
+    | {
+          blockType: 'dataTable'
+          title?: string
+          description?: string
+          headerColor?: string
+          splitMultilineCells?: boolean
+          tableData: {
+              headers: string[]
+              colWidths?: string[]
+              rows: string[][]
+          }
+      }
 
 export type EditableNewsItem = {
     id: number | string
@@ -171,6 +183,38 @@ export function mapPayloadNewsToEditable(doc: Record<string, unknown>): Editable
                         variant: obj.variant === 'outline' ? 'outline' : 'solid',
                     }
                 }),
+            })
+        } else if (bt === 'dataTable') {
+            const rawTable = (b.tableData && typeof b.tableData === 'object' ? b.tableData : {}) as {
+                headers?: unknown
+                colWidths?: unknown
+                rows?: unknown
+            }
+            const headers = Array.isArray(rawTable.headers)
+                ? rawTable.headers.map((h) => String(h ?? ''))
+                : ['№', 'Назва', 'Опис']
+            const colCount = Math.max(headers.length, 1)
+            const colWidths = Array.from({ length: colCount }, (_, ci) =>
+                Array.isArray(rawTable.colWidths) ? String(rawTable.colWidths[ci] ?? '') : '',
+            )
+            const rows = Array.isArray(rawTable.rows)
+                ? rawTable.rows.map((r) =>
+                      Array.from({ length: colCount }, (_, ci) =>
+                          Array.isArray(r) ? String(r[ci] ?? '') : '',
+                      ),
+                  )
+                : []
+            content.push({
+                blockType: 'dataTable',
+                title: b.title ? String(b.title) : '',
+                description: b.description ? String(b.description) : '',
+                headerColor: b.headerColor ? String(b.headerColor) : 'blue',
+                splitMultilineCells: b.splitMultilineCells !== false,
+                tableData: {
+                    headers,
+                    colWidths,
+                    rows,
+                },
             })
         }
     }

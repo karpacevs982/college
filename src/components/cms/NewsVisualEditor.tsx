@@ -22,6 +22,7 @@ import {
     Presentation,
     Rocket,
     Save,
+    Table,
     Trash2,
     Upload,
     Youtube,
@@ -809,7 +810,11 @@ export function NewsVisualEditor({
                                                   ? `Галерея / Презентація (${blk.images.length})`
                                                   : blk.blockType === 'youtube'
                                                     ? 'YouTube відео'
-                                                    : 'Список посилань'}
+                                                    : blk.blockType === 'buttonGroup'
+                                                      ? 'Кнопки з посиланням'
+                                                      : blk.blockType === 'dataTable'
+                                                        ? 'Таблиця'
+                                                        : 'Список посилань'}
                                     </span>
                                     <div className="flex items-center gap-1">
                                         <button
@@ -1313,6 +1318,255 @@ export function NewsVisualEditor({
                                         ))}
                                     </div>
                                 )}
+
+                                {blk.blockType === 'dataTable' && (() => {
+                                    const headers = blk.tableData?.headers ?? ['№', 'Назва', 'Опис']
+                                    const colCount = Math.max(headers.length, 1)
+                                    const colWidths = Array.from(
+                                        { length: colCount },
+                                        (_, ci) => blk.tableData?.colWidths?.[ci] ?? '',
+                                    )
+                                    const rows = (blk.tableData?.rows ?? []).map((r) =>
+                                        Array.from({ length: colCount }, (_, ci) => r[ci] ?? ''),
+                                    )
+                                    const updateTable = (
+                                        nextHeaders: string[],
+                                        nextRows: string[][],
+                                        nextWidths: string[] = colWidths,
+                                    ) =>
+                                        updateBlock(idx, {
+                                            ...blk,
+                                            tableData: {
+                                                headers: nextHeaders,
+                                                colWidths: nextWidths,
+                                                rows: nextRows,
+                                            },
+                                        })
+
+                                    return (
+                                        <div className="space-y-3">
+                                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                                <input
+                                                    type="text"
+                                                    value={blk.title || ''}
+                                                    onChange={(e) =>
+                                                        updateBlock(idx, { ...blk, title: e.target.value })
+                                                    }
+                                                    placeholder="Заголовок таблиці (необов’язково)"
+                                                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
+                                                />
+                                                <select
+                                                    value={blk.headerColor || 'blue'}
+                                                    onChange={(e) =>
+                                                        updateBlock(idx, { ...blk, headerColor: e.target.value })
+                                                    }
+                                                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-blue-500"
+                                                >
+                                                    {COLOR_OPTIONS.map((c) => (
+                                                        <option key={c.value} value={c.value}>
+                                                            Шапка: {c.label}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+
+                                            <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={blk.splitMultilineCells !== false}
+                                                    onChange={(e) =>
+                                                        updateBlock(idx, {
+                                                            ...blk,
+                                                            splitMultilineCells: e.target.checked,
+                                                        })
+                                                    }
+                                                    className="h-4 w-4 rounded accent-blue-600"
+                                                />
+                                                <span>Розділяти підрядки всередині клітинки лінією (Enter = новий підрядок)</span>
+                                            </label>
+
+                                            <div className="space-y-2 rounded-xl border border-border/70 bg-background/50 p-3">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs font-semibold text-muted-foreground">
+                                                        Колонки ({headers.length}) і ширина (% або px)
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            updateTable(
+                                                                [...headers, `Колонка ${headers.length + 1}`],
+                                                                rows.map((r) => [...r, '']),
+                                                                [...colWidths, ''],
+                                                            )
+                                                        }
+                                                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-muted px-2.5 py-1 text-xs font-semibold hover:bg-muted/80"
+                                                    >
+                                                        <Plus className="h-3.5 w-3.5" /> Колонка
+                                                    </button>
+                                                </div>
+                                                {headers.map((h, ci) => (
+                                                    <div key={ci} className="flex items-center gap-1.5">
+                                                        <span className="w-5 text-center text-xs text-muted-foreground">
+                                                            {ci + 1}.
+                                                        </span>
+                                                        <input
+                                                            type="text"
+                                                            value={h}
+                                                            onChange={(e) => {
+                                                                const nextHeaders = [...headers]
+                                                                nextHeaders[ci] = e.target.value
+                                                                updateTable(nextHeaders, rows)
+                                                            }}
+                                                            placeholder={`Колонка ${ci + 1}`}
+                                                            className="min-w-0 flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs"
+                                                        />
+                                                        <input
+                                                            type="text"
+                                                            value={colWidths[ci] ?? ''}
+                                                            onChange={(e) => {
+                                                                const nextWidths = [...colWidths]
+                                                                nextWidths[ci] = e.target.value
+                                                                updateTable(headers, rows, nextWidths)
+                                                            }}
+                                                            placeholder="Ширина"
+                                                            title="Напр. 15% або 120px"
+                                                            className="w-20 shrink-0 rounded-lg border border-border bg-background px-2 py-1.5 text-center text-xs"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            disabled={headers.length <= 1}
+                                                            onClick={() =>
+                                                                updateTable(
+                                                                    headers.filter((_, j) => j !== ci),
+                                                                    rows.map((r) => r.filter((_, j) => j !== ci)),
+                                                                    colWidths.filter((_, j) => j !== ci),
+                                                                )
+                                                            }
+                                                            className="cursor-pointer rounded-lg p-1 text-red-500 hover:bg-red-500/10 disabled:opacity-30"
+                                                        >
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs font-semibold text-muted-foreground">
+                                                        Рядки ({rows.length})
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const firstDefault =
+                                                                headers[0]?.trim() === '№'
+                                                                    ? String(rows.length + 1)
+                                                                    : ''
+                                                            updateTable(headers, [
+                                                                ...rows,
+                                                                Array.from({ length: colCount }, (_, ci) =>
+                                                                    ci === 0 ? firstDefault : '',
+                                                                ),
+                                                            ])
+                                                        }}
+                                                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white"
+                                                    >
+                                                        <Plus className="h-3.5 w-3.5" /> Додати рядок
+                                                    </button>
+                                                </div>
+
+                                                {rows.map((row, ri) => (
+                                                    <div
+                                                        key={ri}
+                                                        className="space-y-2 rounded-xl border border-border/70 bg-background/60 p-3"
+                                                    >
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="text-xs font-semibold text-muted-foreground">
+                                                                Рядок #{ri + 1}
+                                                            </span>
+                                                            <div className="flex items-center gap-1">
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={ri === 0}
+                                                                    onClick={() => {
+                                                                        const next = [...rows]
+                                                                        ;[next[ri - 1], next[ri]] = [
+                                                                            next[ri],
+                                                                            next[ri - 1],
+                                                                        ]
+                                                                        updateTable(headers, next)
+                                                                    }}
+                                                                    className="rounded p-1 text-muted-foreground hover:bg-muted disabled:opacity-30"
+                                                                >
+                                                                    <ArrowUp className="h-3.5 w-3.5" />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={ri === rows.length - 1}
+                                                                    onClick={() => {
+                                                                        const next = [...rows]
+                                                                        ;[next[ri + 1], next[ri]] = [
+                                                                            next[ri],
+                                                                            next[ri + 1],
+                                                                        ]
+                                                                        updateTable(headers, next)
+                                                                    }}
+                                                                    className="rounded p-1 text-muted-foreground hover:bg-muted disabled:opacity-30"
+                                                                >
+                                                                    <ArrowDown className="h-3.5 w-3.5" />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        updateTable(
+                                                                            headers,
+                                                                            rows.filter((_, j) => j !== ri),
+                                                                        )
+                                                                    }
+                                                                    className="rounded p-1 text-red-500 hover:bg-red-500/10"
+                                                                >
+                                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                                            {headers.map((h, ci) => (
+                                                                <div key={ci}>
+                                                                    <label className="mb-0.5 block text-[11px] text-muted-foreground">
+                                                                        {h.trim() || `Колонка ${ci + 1}`}
+                                                                    </label>
+                                                                    <textarea
+                                                                        rows={Math.min(
+                                                                            6,
+                                                                            Math.max(
+                                                                                1,
+                                                                                (row[ci] ?? '').split(/\r?\n/).length,
+                                                                            ),
+                                                                        )}
+                                                                        value={row[ci] ?? ''}
+                                                                        onChange={(e) => {
+                                                                            const nextRows = rows.map((r, rIdx) =>
+                                                                                rIdx === ri
+                                                                                    ? r.map((cell, cIdx) =>
+                                                                                          cIdx === ci
+                                                                                              ? e.target.value
+                                                                                              : cell,
+                                                                                      )
+                                                                                    : r,
+                                                                            )
+                                                                            updateTable(headers, nextRows)
+                                                                        }}
+                                                                        className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
+                                                                    />
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )
+                                })()}
                             </div>
                         ))}
 
@@ -1436,6 +1690,26 @@ export function NewsVisualEditor({
                                 >
                                     <ExternalLink className="h-3.5 w-3.5 text-emerald-500" />
                                     <span>Кнопки</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        addBlock({
+                                            blockType: 'dataTable',
+                                            title: '',
+                                            headerColor: 'blue',
+                                            splitMultilineCells: true,
+                                            tableData: {
+                                                headers: ['№', 'Назва', 'Опис'],
+                                                colWidths: ['10%', '35%', '55%'],
+                                                rows: [['1', 'Пункт 1', 'Опис 1']],
+                                            },
+                                        })
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-muted"
+                                >
+                                    <Table className="h-3.5 w-3.5 text-cyan-500" />
+                                    <span>Таблиця</span>
                                 </button>
                             </div>
                         </div>

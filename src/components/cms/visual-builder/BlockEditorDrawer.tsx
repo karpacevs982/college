@@ -4039,11 +4039,15 @@ export function BlockEditorDrawer({
             }
 
             case 'dataTable': {
-                const rawTable = (block.tableData as { headers?: unknown; rows?: unknown } | undefined) ?? {}
+                const rawTable =
+                    (block.tableData as { headers?: unknown; colWidths?: unknown; rows?: unknown } | undefined) ?? {}
                 const headers: string[] = Array.isArray(rawTable.headers)
                     ? rawTable.headers.map((h) => String(h ?? ''))
                     : ['№', 'Назва', 'Опис']
                 const colCount = Math.max(headers.length, 1)
+                const colWidths: string[] = Array.from({ length: colCount }, (_, ci) =>
+                    Array.isArray(rawTable.colWidths) ? String(rawTable.colWidths[ci] ?? '') : '',
+                )
                 const rows: string[][] = Array.isArray(rawTable.rows)
                     ? rawTable.rows.map((r) =>
                           Array.from({ length: colCount }, (_, ci) =>
@@ -4052,10 +4056,15 @@ export function BlockEditorDrawer({
                       )
                     : []
 
-                const updateTable = (nextHeaders: string[], nextRows: string[][]) => {
+                const updateTable = (
+                    nextHeaders: string[],
+                    nextRows: string[][],
+                    nextWidths: string[] = colWidths,
+                ) => {
                     set({
                         tableData: {
                             headers: nextHeaders,
+                            colWidths: nextWidths,
                             rows: nextRows,
                         },
                     })
@@ -4122,8 +4131,9 @@ export function BlockEditorDrawer({
                                     type="button"
                                     onClick={() => {
                                         const nextHeaders = [...headers, `Колонка ${headers.length + 1}`]
+                                        const nextWidths = [...colWidths, '']
                                         const nextRows = rows.map((r) => [...r, ''])
-                                        updateTable(nextHeaders, nextRows)
+                                        updateTable(nextHeaders, nextRows, nextWidths)
                                     }}
                                     className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-slate-700"
                                 >
@@ -4131,7 +4141,7 @@ export function BlockEditorDrawer({
                                 </button>
                             </div>
                             <p className="text-[11px] text-slate-400">
-                                Якщо всі назви колонок залишити порожніми — шапка таблиці буде прихована.
+                                Ширину можна задати у % або px (напр. 15% або 120px). Якщо всі назви колонок порожні — шапка приховується.
                             </p>
                             <div className="space-y-1.5">
                                 {headers.map((h, ci) => (
@@ -4148,17 +4158,30 @@ export function BlockEditorDrawer({
                                                 updateTable(nextHeaders, rows)
                                             }}
                                             placeholder={`Назва колонки ${ci + 1}`}
-                                            className={`${inputCls} flex-1`}
+                                            className={`${inputCls} min-w-0 flex-1`}
+                                        />
+                                        <input
+                                            type="text"
+                                            value={colWidths[ci] ?? ''}
+                                            onChange={(e) => {
+                                                const nextWidths = [...colWidths]
+                                                nextWidths[ci] = e.target.value
+                                                updateTable(headers, rows, nextWidths)
+                                            }}
+                                            placeholder="Ширина"
+                                            title="Ширина колонки, напр. 15% або 120px (порожньо = авто)"
+                                            className={`${inputCls} w-20 shrink-0 text-center text-xs`}
                                         />
                                         <button
                                             type="button"
                                             disabled={headers.length <= 1}
                                             onClick={() => {
                                                 const nextHeaders = headers.filter((_, idx) => idx !== ci)
+                                                const nextWidths = colWidths.filter((_, idx) => idx !== ci)
                                                 const nextRows = rows.map((r) =>
                                                     r.filter((_, idx) => idx !== ci),
                                                 )
-                                                updateTable(nextHeaders, nextRows)
+                                                updateTable(nextHeaders, nextRows, nextWidths)
                                             }}
                                             title="Видалити колонку"
                                             className="rounded p-1.5 text-red-400 hover:bg-red-950/50 disabled:opacity-30"
