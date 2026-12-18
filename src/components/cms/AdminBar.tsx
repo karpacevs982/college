@@ -13,6 +13,7 @@ import {
     PanelBottom,
     Pencil,
     Settings,
+    Trash2,
     Wand2,
     X,
 } from 'lucide-react'
@@ -86,6 +87,7 @@ export function AdminBar() {
     const [publishNow, setPublishNow] = useState(true)
     const [submitting, setSubmitting] = useState(false)
     const [adopting, setAdopting] = useState(false)
+    const [deleting, setDeleting] = useState(false)
     const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
     useEffect(() => {
@@ -211,6 +213,38 @@ export function AdminBar() {
             setErrorMsg('Помилка з’єднання із сервером')
         } finally {
             setSubmitting(false)
+        }
+    }
+
+    const handleDeletePage = async () => {
+        if (!status?.cmsPage || status.cmsPage.slug === 'home') return
+        const ok = window.confirm(
+            `Видалити сторінку «${status.cmsPage.title}» (${pathname})?\n\nЦю дію неможливо скасувати.`,
+        )
+        if (!ok) return
+        setDeleting(true)
+        try {
+            const res = await fetch(
+                `/api/page-builder/page?id=${encodeURIComponent(String(status.cmsPage.id))}`,
+                {
+                    method: 'DELETE',
+                    credentials: 'include',
+                },
+            )
+            const data = (await res.json()) as {
+                ok?: boolean
+                redirectHref?: string
+                error?: string
+            }
+            if (!res.ok || !data.ok) {
+                window.alert(data.error || 'Не вдалося видалити сторінку')
+                return
+            }
+            window.location.href = data.redirectHref || '/'
+        } catch {
+            window.alert('Помилка з’єднання із сервером')
+        } finally {
+            setDeleting(false)
         }
     }
 
@@ -357,6 +391,23 @@ export function AdminBar() {
                             >
                                 <span>Payload</span>
                             </a>
+
+                            {cmsPage.slug !== 'home' && (
+                                <button
+                                    type="button"
+                                    disabled={deleting}
+                                    onClick={handleDeletePage}
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-red-500/40 bg-red-950/50 px-2.5 py-1.5 font-medium text-red-200 transition hover:bg-red-600 hover:text-white disabled:opacity-50"
+                                    title="Видалити цю сторінку з CMS"
+                                >
+                                    {deleting ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                    )}
+                                    <span className="hidden sm:inline">Видалити</span>
+                                </button>
+                            )}
 
                             {(!cmsPage.isPublished || cmsPage.status === 'draft' || isPreview) && (
                                 <button

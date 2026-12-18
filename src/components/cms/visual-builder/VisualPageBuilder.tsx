@@ -62,6 +62,7 @@ export function VisualPageBuilder({ page }: { page: PageData }) {
 
     const [dirty, setDirty] = useState(false)
     const [saving, setSaving] = useState<'draft' | 'publish' | null>(null)
+    const [deletingPage, setDeletingPage] = useState(false)
     const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
     const canonicalHref = pageSlugToHref(page.slug)
@@ -112,6 +113,39 @@ export function VisualPageBuilder({ page }: { page: PageData }) {
         setSelectedIdx(idx + 1)
         setFocusedCardIdx(null)
         setDirty(true)
+    }
+
+    const handleDeletePage = async () => {
+        if (page.slug === 'home') return
+        const ok = window.confirm(
+            `Видалити сторінку «${title}» (${canonicalHref})?\n\nЦю дію неможливо скасувати.`,
+        )
+        if (!ok) return
+        setDeletingPage(true)
+        try {
+            const res = await fetch(
+                `/api/page-builder/page?id=${encodeURIComponent(String(page.id))}`,
+                {
+                    method: 'DELETE',
+                    credentials: 'include',
+                },
+            )
+            const data = (await res.json()) as {
+                ok?: boolean
+                redirectHref?: string
+                error?: string
+            }
+            if (!res.ok || !data.ok) {
+                showToast('err', data.error || 'Не вдалося видалити сторінку')
+                return
+            }
+            setDirty(false)
+            window.location.href = data.redirectHref || '/'
+        } catch {
+            showToast('err', 'Помилка з’єднання із сервером')
+        } finally {
+            setDeletingPage(false)
+        }
     }
 
     const handleDeleteBlock = (idx: number) => {
@@ -421,6 +455,23 @@ export function VisualPageBuilder({ page }: { page: PageData }) {
                             <Settings className="h-3.5 w-3.5" />
                             <span className="hidden md:inline">Payload</span>
                         </a>
+
+                        {page.slug !== 'home' && (
+                            <button
+                                type="button"
+                                disabled={deletingPage || saving !== null}
+                                onClick={handleDeletePage}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-500/40 bg-red-950/50 px-2.5 py-1.5 text-xs font-medium text-red-200 transition hover:bg-red-600 hover:text-white disabled:opacity-50"
+                                title="Видалити цю сторінку"
+                            >
+                                {deletingPage ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                )}
+                                <span className="hidden md:inline">Видалити</span>
+                            </button>
+                        )}
 
                         <button
                             type="button"

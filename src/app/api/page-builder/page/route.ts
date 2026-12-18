@@ -130,3 +130,66 @@ export async function PUT(req: NextRequest) {
         return NextResponse.json({ error: message }, { status: 500 })
     }
 }
+
+export async function DELETE(req: NextRequest) {
+    try {
+        const payload = await getPayload({ config })
+        const { user } = await payload.auth({ headers: req.headers })
+        if (!user) {
+            return NextResponse.json({ error: 'Необхідна авторизація адміністратора' }, { status: 401 })
+        }
+
+        let id: string | null = req.nextUrl.searchParams.get('id')
+        if (!id) {
+            try {
+                const body = (await req.json()) as { id?: number | string }
+                if (body?.id != null) id = String(body.id)
+            } catch {
+                // ignore empty body
+            }
+        }
+
+        if (!id) {
+            return NextResponse.json({ error: 'Відсутній ID сторінки' }, { status: 400 })
+        }
+
+        const existing = (await payload.findByID({
+            collection: 'articles',
+            id,
+            depth: 0,
+            draft: true,
+        })) as unknown as { id: number | string; slug?: string; title?: string } | null
+
+        if (!existing) {
+            return NextResponse.json({ error: 'Сторінку не знайдено' }, { status: 404 })
+        }
+
+        if (existing.slug === 'home') {
+            return NextResponse.json(
+                { error: 'Головну сторінку видаляти не можна — її можна лише редагувати.' },
+                { status: 400 },
+            )
+        }
+
+        await payload.delete({
+            collection: 'articles',
+            id,
+        })
+
+        const slug = String(existing.slug ?? '').trim()
+        const segments = slug.split('/').filter(Boolean)
+        const redirectHref =
+            segments.length > 1 ? `/${segments.slice(0, -1).join('/')}` : '/'
+
+        return NextResponse.json({
+            ok: true,
+            deletedId: id,
+            slug,
+            redirectHref,
+        })
+    } catch (err) {
+        console.error('[DELETE /api/page-builder/page]', err)
+        const message = err instanceof Error ? err.message : 'Помилка видалення сторінки'
+        return NextResponse.json({ error: message }, { status: 500 })
+    }
+}
