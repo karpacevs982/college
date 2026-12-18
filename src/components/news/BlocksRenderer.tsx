@@ -24,7 +24,7 @@ import {
 import { RichText } from '@payloadcms/richtext-lexical/react'
 
 import { getColorClasses } from '@/lib/cms-colors'
-import { groupMergedCards, isCardGridAccordion } from '@/lib/card-grid-merge'
+import { groupMergedCards, isCardAccordion } from '@/lib/card-grid-merge'
 import type { LinkList, LinkListItem } from '@/lib/link-lists'
 import type { PageDynamicData } from '@/lib/pages'
 import { AnimatedCounter } from '@/components/animated-counter'
@@ -1797,7 +1797,6 @@ function CardGridBlock({
     const isBand = background === 'default' || background === 'muted'
     const groups = groupMergedCards(safeCards, blockName)
     const maxCols = Math.max(1, Number(columns) || 3)
-    const isAccordion = isCardGridAccordion(blockName)
 
     const renderAccordionCard = (card: CardData, index: number, insideMerged = false) => {
         const c = getColorClasses(card.color)
@@ -1931,7 +1930,7 @@ function CardGridBlock({
                 {groups.map((group) => {
                     if (group.length === 1) {
                         const { card, index } = group[0]
-                        if (isAccordion) {
+                        if (isCardAccordion(blockName, index)) {
                             return renderAccordionCard(card, index, false)
                         }
                         const c = getColorClasses(card.color)
@@ -2018,7 +2017,7 @@ function CardGridBlock({
                         >
                             <div className={innerGridCls}>
                                 {group.map(({ card, index }) => {
-                                    if (isAccordion) {
+                                    if (isCardAccordion(blockName, index)) {
                                         return (
                                             <div key={index} className={itemPadCls}>
                                                 {renderAccordionCard(card, index, true)}

@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, ExternalLink, FilePlus2, FileText, FolderOpen, FolderPlus, Link2, Newspaper, Plus, Trash2, Unlink2, Upload, X } from 'lucide-react'
 import { COLOR_OPTIONS, ICON_OPTIONS, SECTION_BG_OPTIONS } from '@/blocks/shared-options'
 import {
-    isCardGridAccordion,
+    isCardAccordion,
     parseMergedCardLinks,
+    remapAccordionOnDelete,
+    remapAccordionOnMove,
     remapMergedLinksOnDelete,
-    setCardGridAccordion,
+    toggleCardAccordion,
     toggleCardMergeLink,
 } from '@/lib/card-grid-merge'
 import {
@@ -1745,7 +1747,10 @@ export function BlockEditorDrawer({
                     if (target < 0 || target >= cards.length) return
                     const next = [...cards]
                     ;[next[idx], next[target]] = [next[target], next[idx]]
-                    set({ cards: next })
+                    set({
+                        cards: next,
+                        blockName: remapAccordionOnMove(blockName, idx, target, cards.length),
+                    })
                 }
 
                 return (
@@ -1797,17 +1802,6 @@ export function BlockEditorDrawer({
                                 />
                             </Field>
                         </div>
-                        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs text-slate-200">
-                            <input
-                                type="checkbox"
-                                checked={isCardGridAccordion(blockName)}
-                                onChange={(e) =>
-                                    set({ blockName: setCardGridAccordion(blockName, e.target.checked) })
-                                }
-                                className="h-4 w-4 rounded accent-blue-600"
-                            />
-                            <span>Режим акордеона (картки розкриваються по кліку)</span>
-                        </label>
 
                         <div className="space-y-3 border-t border-slate-800 pt-4">
                             <div className="flex items-center justify-between">
@@ -1880,12 +1874,21 @@ export function BlockEditorDrawer({
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        onClick={() =>
+                                                        onClick={() => {
+                                                            const afterMerge = remapMergedLinksOnDelete(
+                                                                blockName,
+                                                                idx,
+                                                                cards.length,
+                                                            )
                                                             set({
                                                                 cards: cards.filter((_, i) => i !== idx),
-                                                                blockName: remapMergedLinksOnDelete(blockName, idx, cards.length),
+                                                                blockName: remapAccordionOnDelete(
+                                                                    afterMerge,
+                                                                    idx,
+                                                                    cards.length,
+                                                                ),
                                                             })
-                                                        }
+                                                        }}
                                                         className="rounded p-1 text-red-400 hover:bg-red-950/50"
                                                     >
                                                         <Trash2 className="h-3.5 w-3.5" />
@@ -1983,6 +1986,23 @@ export function BlockEditorDrawer({
                                                     onChange={(v) => updateCard(idx, { color: v })}
                                                 />
                                             </div>
+                                            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-xs text-slate-300">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={isCardAccordion(blockName, idx)}
+                                                    onChange={() =>
+                                                        set({
+                                                            blockName: toggleCardAccordion(
+                                                                blockName,
+                                                                idx,
+                                                                cards.length,
+                                                            ),
+                                                        })
+                                                    }
+                                                    className="h-3.5 w-3.5 rounded accent-blue-600"
+                                                />
+                                                <span>Акордеон (розкривається по кліку)</span>
+                                            </label>
                                         </div>
 
                                         {idx < cards.length - 1 && (
