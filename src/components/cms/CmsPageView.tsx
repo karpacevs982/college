@@ -74,7 +74,7 @@ export function CmsPageView({
 
             {!leadsWithHero && (
                 <section className={firstIsFullWidth ? 'pt-8 pb-4' : 'pt-8 pb-2'}>
-                    <div className="container mx-auto max-w-4xl space-y-6 px-4">
+                    <div className="container mx-auto max-w-[1040px] space-y-6 px-4">
                         <nav className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
                             <Link href="/" className="inline-flex items-center hover:text-foreground">
                                 <Home className="h-4 w-4" />
@@ -92,7 +92,13 @@ export function CmsPageView({
                         </nav>
 
                         <header className="space-y-4">
-                            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+                            <h1
+                                className={
+                                    page.title.length > 50
+                                        ? 'text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl'
+                                        : 'text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-4xl'
+                                }
+                            >
                                 {page.title}
                             </h1>
                             {page.excerpt && (
