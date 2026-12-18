@@ -191,3 +191,23 @@ export function groupMergedCards<T>(
 
     return groups
 }
+
+const BULLET_LINK_SEP = ' || '
+
+export function parseCardBullet(raw?: string | null): { label: string; href: string } {
+    const str = String(raw ?? '')
+    const sepIdx = str.lastIndexOf(BULLET_LINK_SEP)
+    if (sepIdx === -1) {
+        return { label: str, href: '' }
+    }
+    return {
+        label: str.slice(0, sepIdx),
+        href: str.slice(sepIdx + BULLET_LINK_SEP.length).trim(),
+    }
+}
+
+export function formatCardBullet(label: string, href?: string): string {
+    const cleanHref = String(href ?? '').trim()
+    if (!cleanHref) return label
+    return `${label}${BULLET_LINK_SEP}${cleanHref}`
+}

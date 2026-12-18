@@ -78,8 +78,8 @@ export const AccordionFAQ: Block = {
                         {
                             name: 'href',
                             type: 'text',
-                            required: true,
-                            label: 'Посилання',
+                            required: false,
+                            label: 'Посилання (необов’язково)',
                         },
                         {
                             name: 'kind',

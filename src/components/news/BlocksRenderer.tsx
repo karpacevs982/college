@@ -24,7 +24,7 @@ import {
 import { RichText } from '@payloadcms/richtext-lexical/react'
 
 import { getColorClasses } from '@/lib/cms-colors'
-import { groupMergedCards, isCardAccordion } from '@/lib/card-grid-merge'
+import { groupMergedCards, isCardAccordion, parseCardBullet } from '@/lib/card-grid-merge'
 import type { LinkList, LinkListItem } from '@/lib/link-lists'
 import type { PageDynamicData } from '@/lib/pages'
 import { AnimatedCounter } from '@/components/animated-counter'
@@ -245,7 +245,7 @@ type Block =
               defaultOpen?: boolean
               links?: Array<{
                   label: string
-                  href: string
+                  href?: string
                   kind?: 'document' | 'news' | 'link'
               }>
               answer?: unknown
@@ -1549,7 +1549,9 @@ function AccordionFAQBlock(
 
             <Accordion type="multiple" defaultValue={defaultOpenValues} className="space-y-3">
                 {safeItems.map((item, idx) => {
-                    const links = Array.isArray(item.links) ? item.links.filter((l) => l.label && l.href) : []
+                    const links = Array.isArray(item.links)
+                        ? item.links.filter((l) => String(l.label ?? '').trim().length > 0)
+                        : []
                     const hasText = hasLexicalContent(item.answer)
                     return (
                         <AccordionItem
@@ -1595,13 +1597,29 @@ function AccordionFAQBlock(
                                 {links.length > 0 && (
                                     <div className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60 bg-background/70 dark:bg-slate-950/40">
                                         {links.map((lnk, lIdx) => {
-                                            const st = detectLinkStyle(lnk.href, lnk.kind)
+                                            const href = String(lnk.href ?? '').trim()
+                                            if (!href) {
+                                                return (
+                                                    <div
+                                                        key={lIdx}
+                                                        className="flex items-center gap-3 px-4 py-3 text-sm"
+                                                    >
+                                                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
+                                                            <CheckCircle2 className="h-4 w-4" />
+                                                        </span>
+                                                        <span className="min-w-0 flex-1 font-medium leading-snug text-foreground">
+                                                            {lnk.label}
+                                                        </span>
+                                                    </div>
+                                                )
+                                            }
+                                            const st = detectLinkStyle(href, lnk.kind)
                                             const LinkIcon = st.Icon
-                                            const ext = isExternal(lnk.href)
+                                            const ext = isExternal(href)
                                             return (
                                                 <SmartActionLink
                                                     key={lIdx}
-                                                    href={lnk.href}
+                                                    href={href}
                                                     className="group flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-blue-50/60 dark:hover:bg-blue-950/30"
                                                 >
                                                     <span
@@ -1851,14 +1869,51 @@ function CardGridBlock({
                         <p className="text-sm leading-relaxed text-muted-foreground">{card.description}</p>
                     )}
                     {card.bullets && card.bullets.length > 0 && (
-                        <ul className="space-y-2">
-                            {card.bullets.map((b, bIdx) => (
-                                <li key={bIdx} className="flex items-start gap-2 text-sm text-muted-foreground">
-                                    <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${c.iconText}`} />
-                                    <span>{b.text}</span>
-                                </li>
-                            ))}
-                        </ul>
+                        <div className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60 bg-background/70 dark:bg-slate-950/40">
+                            {card.bullets.map((b, bIdx) => {
+                                const parsed = parseCardBullet(b.text)
+                                if (!parsed.label.trim()) return null
+                                if (!parsed.href) {
+                                    return (
+                                        <div
+                                            key={bIdx}
+                                            className="flex items-center gap-3 px-4 py-2.5 text-sm"
+                                        >
+                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
+                                                <CheckCircle2 className={`h-4 w-4 ${c.iconText}`} />
+                                            </span>
+                                            <span className="min-w-0 flex-1 font-medium leading-snug text-foreground">
+                                                {parsed.label}
+                                            </span>
+                                        </div>
+                                    )
+                                }
+                                const st = detectLinkStyle(parsed.href)
+                                const LinkIcon = st.Icon
+                                const ext = isExternal(parsed.href)
+                                return (
+                                    <SmartActionLink
+                                        key={bIdx}
+                                        href={parsed.href}
+                                        className="group/lnk flex items-center gap-3 px-4 py-2.5 text-sm transition hover:bg-blue-50/60 dark:hover:bg-blue-950/30"
+                                    >
+                                        <span
+                                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${st.iconCls}`}
+                                        >
+                                            <LinkIcon className="h-4 w-4" />
+                                        </span>
+                                        <span className="min-w-0 flex-1 font-medium leading-snug text-foreground group-hover/lnk:text-blue-600 dark:group-hover/lnk:text-sky-300">
+                                            {parsed.label}
+                                        </span>
+                                        {ext ? (
+                                            <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover/lnk:translate-x-0.5 group-hover/lnk:-translate-y-0.5 group-hover/lnk:text-blue-600" />
+                                        ) : (
+                                            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover/lnk:translate-x-0.5 group-hover/lnk:text-blue-600" />
+                                        )}
+                                    </SmartActionLink>
+                                )
+                            })}
+                        </div>
                     )}
                     {card.href && (
                         <div>
@@ -1898,12 +1953,21 @@ function CardGridBlock({
                     )}
                     {card.bullets && card.bullets.length > 0 && (
                         <ul className="mt-3 space-y-2">
-                            {card.bullets.map((b, bIdx) => (
-                                <li key={bIdx} className="flex items-start gap-2 text-sm text-muted-foreground">
-                                    <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${c.iconText}`} />
-                                    <span>{b.text}</span>
-                                </li>
-                            ))}
+                            {card.bullets.map((b, bIdx) => {
+                                const parsed = parseCardBullet(b.text)
+                                return (
+                                    <li key={bIdx} className="flex items-start gap-2 text-sm text-muted-foreground">
+                                        <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${c.iconText}`} />
+                                        {parsed.href && !card.href ? (
+                                            <SmartActionLink href={parsed.href} className="hover:underline">
+                                                {parsed.label}
+                                            </SmartActionLink>
+                                        ) : (
+                                            <span>{parsed.label}</span>
+                                        )}
+                                    </li>
+                                )
+                            })}
                         </ul>
                     )}
                 </div>

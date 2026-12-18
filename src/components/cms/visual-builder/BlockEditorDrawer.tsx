@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, ExternalLink, FilePlus2, FileText, FolderOpen, FolderPlus, Link2, Newspaper, Plus, Trash2, Unlink2, Upload, X } from 'lucide-react'
 import { COLOR_OPTIONS, ICON_OPTIONS, SECTION_BG_OPTIONS } from '@/blocks/shared-options'
 import {
+    formatCardBullet,
     isCardAccordion,
+    parseCardBullet,
     parseMergedCardLinks,
     remapAccordionOnDelete,
     remapAccordionOnMove,
@@ -1732,6 +1734,7 @@ export function BlockEditorDrawer({
                     icon?: string
                     color?: string
                     href?: string
+                    bullets?: Array<{ text: string }>
                 }>('cards')
                 const blockName = str('blockName')
                 const mergedLinks = parseMergedCardLinks(blockName)
@@ -2003,6 +2006,230 @@ export function BlockEditorDrawer({
                                                 />
                                                 <span>Акордеон (розкривається по кліку)</span>
                                             </label>
+
+                                            {(isCardAccordion(blockName, idx) ||
+                                                (Array.isArray(card.bullets) && card.bullets.length > 0)) && (() => {
+                                                const bullets = Array.isArray(card.bullets) ? card.bullets : []
+                                                const updateBullets = (nextBullets: Array<{ text: string }>) =>
+                                                    updateCard(idx, { bullets: nextBullets })
+                                                const moveBullet = (bIdx: number, dir: -1 | 1) => {
+                                                    const target = bIdx + dir
+                                                    if (target < 0 || target >= bullets.length) return
+                                                    const nextBullets = [...bullets]
+                                                    ;[nextBullets[bIdx], nextBullets[target]] = [
+                                                        nextBullets[target],
+                                                        nextBullets[bIdx],
+                                                    ]
+                                                    updateBullets(nextBullets)
+                                                }
+
+                                                return (
+                                                    <div className="space-y-2 border-t border-slate-800 pt-2.5">
+                                                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                                            <span className="text-[11px] font-semibold text-slate-400">
+                                                                Записи всередині ({bullets.length})
+                                                            </span>
+                                                            <div className="flex flex-wrap items-center gap-1">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setPdfTarget(() => (doc: PickedDocument) => {
+                                                                            updateBullets([
+                                                                                ...bullets,
+                                                                                {
+                                                                                    text: formatCardBullet(
+                                                                                        doc.title,
+                                                                                        doc.href,
+                                                                                    ),
+                                                                                },
+                                                                            ])
+                                                                        })
+                                                                    }
+                                                                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-blue-500/50 bg-blue-600/20 px-2 py-1 text-[11px] font-semibold text-sky-200 hover:bg-blue-600 hover:text-white"
+                                                                >
+                                                                    <FileText className="h-3 w-3" />
+                                                                    <span>+ Файл</span>
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setNewsTarget(() => (news: PickedNews) => {
+                                                                            updateBullets([
+                                                                                ...bullets,
+                                                                                {
+                                                                                    text: formatCardBullet(
+                                                                                        news.title,
+                                                                                        news.href,
+                                                                                    ),
+                                                                                },
+                                                                            ])
+                                                                        })
+                                                                    }
+                                                                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-500/50 bg-amber-500/15 px-2 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-600 hover:text-white"
+                                                                >
+                                                                    <Newspaper className="h-3 w-3" />
+                                                                    <span>+ Новина</span>
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        updateBullets([
+                                                                            ...bullets,
+                                                                            { text: 'Новий запис' },
+                                                                        ])
+                                                                    }
+                                                                    className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700"
+                                                                >
+                                                                    <Plus className="h-3 w-3" />
+                                                                    <span>+ Запис</span>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        {bullets.map((b, bIdx) => {
+                                                            const parsed = parseCardBullet(b.text)
+                                                            return (
+                                                                <div
+                                                                    key={bIdx}
+                                                                    className="space-y-1.5 rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5"
+                                                                >
+                                                                    <div className="flex items-center gap-1">
+                                                                        <input
+                                                                            type="text"
+                                                                            value={parsed.label}
+                                                                            onChange={(e) => {
+                                                                                const nextBullets = [...bullets]
+                                                                                nextBullets[bIdx] = {
+                                                                                    text: formatCardBullet(
+                                                                                        e.target.value,
+                                                                                        parsed.href,
+                                                                                    ),
+                                                                                }
+                                                                                updateBullets(nextBullets)
+                                                                            }}
+                                                                            placeholder="Текст запису"
+                                                                            className={`${inputCls} flex-1 py-1.5 text-xs`}
+                                                                        />
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={bIdx === 0}
+                                                                            onClick={() => moveBullet(bIdx, -1)}
+                                                                            className="rounded p-1 text-slate-400 hover:bg-slate-800 disabled:opacity-30"
+                                                                        >
+                                                                            <ArrowUp className="h-3 w-3" />
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={bIdx === bullets.length - 1}
+                                                                            onClick={() => moveBullet(bIdx, 1)}
+                                                                            className="rounded p-1 text-slate-400 hover:bg-slate-800 disabled:opacity-30"
+                                                                        >
+                                                                            <ArrowDown className="h-3 w-3" />
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                updateBullets(
+                                                                                    bullets.filter(
+                                                                                        (_, j) => j !== bIdx,
+                                                                                    ),
+                                                                                )
+                                                                            }
+                                                                            className="rounded p-1 text-red-400 hover:bg-red-950/50"
+                                                                        >
+                                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                                        </button>
+                                                                    </div>
+
+                                                                    <div className="flex flex-wrap items-center gap-1">
+                                                                        <input
+                                                                            type="text"
+                                                                            value={parsed.href}
+                                                                            onChange={(e) => {
+                                                                                const nextBullets = [...bullets]
+                                                                                nextBullets[bIdx] = {
+                                                                                    text: formatCardBullet(
+                                                                                        parsed.label,
+                                                                                        e.target.value,
+                                                                                    ),
+                                                                                }
+                                                                                updateBullets(nextBullets)
+                                                                            }}
+                                                                            placeholder="Посилання (необов’язково — залиште порожнім без вкладення)"
+                                                                            className={`${inputCls} min-w-[130px] flex-1 py-1.5 text-xs`}
+                                                                        />
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                setPdfTarget(() => (doc: PickedDocument) => {
+                                                                                    const nextBullets = [...bullets]
+                                                                                    const shouldFill =
+                                                                                        !parsed.label.trim() ||
+                                                                                        parsed.label === 'Новий запис'
+                                                                                    nextBullets[bIdx] = {
+                                                                                        text: formatCardBullet(
+                                                                                            shouldFill
+                                                                                                ? doc.title
+                                                                                                : parsed.label,
+                                                                                            doc.href,
+                                                                                        ),
+                                                                                    }
+                                                                                    updateBullets(nextBullets)
+                                                                                })
+                                                                            }
+                                                                            className="cursor-pointer rounded bg-blue-600/25 px-2 py-1.5 text-[11px] font-semibold text-sky-200 hover:bg-blue-600 hover:text-white"
+                                                                        >
+                                                                            Файл
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                setSubpageTarget({
+                                                                                    initialTitle: parsed.label,
+                                                                                    onApply: (res) => {
+                                                                                        const nextBullets = [...bullets]
+                                                                                        const shouldFill =
+                                                                                            !parsed.label.trim() ||
+                                                                                            parsed.label ===
+                                                                                                'Новий запис'
+                                                                                        nextBullets[bIdx] = {
+                                                                                            text: formatCardBullet(
+                                                                                                shouldFill
+                                                                                                    ? res.title
+                                                                                                    : parsed.label,
+                                                                                                res.href,
+                                                                                            ),
+                                                                                        }
+                                                                                        const nextCards = [...cards]
+                                                                                        nextCards[idx] = {
+                                                                                            ...nextCards[idx],
+                                                                                            bullets: nextBullets,
+                                                                                        }
+                                                                                        const nextBlock = {
+                                                                                            ...block,
+                                                                                            cards: nextCards,
+                                                                                        }
+                                                                                        onChange(nextBlock)
+                                                                                        if (res.openNow) {
+                                                                                            openSubpageForEdit(
+                                                                                                res.href,
+                                                                                                nextBlock,
+                                                                                            )
+                                                                                        }
+                                                                                    },
+                                                                                })
+                                                                            }
+                                                                            className="cursor-pointer rounded bg-emerald-600/25 px-2 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-600 hover:text-white"
+                                                                        >
+                                                                            Сторінка
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            )
+                                                        })}
+                                                    </div>
+                                                )
+                                            })()}
                                         </div>
 
                                         {idx < cards.length - 1 && (
@@ -3302,7 +3529,7 @@ export function BlockEditorDrawer({
                                                         className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700"
                                                     >
                                                         <Plus className="h-3 w-3" />
-                                                        <span>Посилання</span>
+                                                        <span>Запис</span>
                                                     </button>
                                                 </div>
                                             </div>
@@ -3359,7 +3586,7 @@ export function BlockEditorDrawer({
                                                     <div className="flex flex-wrap items-center gap-1">
                                                         <input
                                                             type="text"
-                                                            value={lnk.href}
+                                                            value={lnk.href || ''}
                                                             onChange={(e) => {
                                                                 const nextLinks = [...links]
                                                                 nextLinks[lIdx] = {
@@ -3368,7 +3595,7 @@ export function BlockEditorDrawer({
                                                                 }
                                                                 updateRow(i, { links: nextLinks })
                                                             }}
-                                                            placeholder="/documents/12, /news/... або https://..."
+                                                            placeholder="Посилання (необов’язково — залиште порожнім без вкладення)"
                                                             className={`${inputCls} min-w-[130px] flex-1 py-1.5 text-xs`}
                                                         />
                                                         <button
