@@ -1990,7 +1990,7 @@ function CardGridBlock({
                     {description && <p className="max-w-3xl text-muted-foreground">{description}</p>}
                 </div>
             )}
-            <div className={`grid grid-cols-1 gap-5 ${GRID_COLS[columns] ?? GRID_COLS['3']}`}>
+            <div className={`grid grid-cols-1 gap-6 ${GRID_COLS[columns] ?? GRID_COLS['3']}`}>
                 {groups.map((group) => {
                     if (group.length === 1) {
                         const { card, index } = group[0]
@@ -1999,7 +1999,7 @@ function CardGridBlock({
                         }
                         const c = getColorClasses(card.color)
                         const inner = renderCardInner(card)
-                        const cls = `rounded-xl border bg-card p-6 transition dark:border-gray-800 dark:bg-gray-900/90 ${
+                        const cls = `rounded-xl border bg-card p-6 sm:p-7 transition dark:border-gray-800 dark:bg-gray-900/90 ${
                             card.href ? `hover:shadow-md ${c.border}` : 'hover:shadow-sm'
                         }`
                         if (editMode && onSelectCard) {
@@ -2077,7 +2077,7 @@ function CardGridBlock({
                     return (
                         <div
                             key={`merged-${group[0].index}`}
-                            className={`h-full rounded-xl border bg-card p-6 transition hover:shadow-sm dark:border-gray-800 dark:bg-gray-900/90 ${spanCls}`}
+                            className={`h-full rounded-xl border bg-card p-6 sm:p-7 transition hover:shadow-sm dark:border-gray-800 dark:bg-gray-900/90 ${spanCls}`}
                         >
                             <div className={innerGridCls}>
                                 {group.map(({ card, index }) => {
@@ -2148,7 +2148,7 @@ function CardGridBlock({
     if (isBand) {
         return (
             <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
-                <div className="container mx-auto max-w-[1040px] px-4">{content}</div>
+                <div className="container mx-auto max-w-7xl px-4 sm:px-6">{content}</div>
             </section>
         )
     }
@@ -2681,7 +2681,7 @@ export function BlocksRenderer({
 
                 return (
                     <section key={`prose-${gIdx}`} className="py-10 md:py-14">
-                        <div className="container mx-auto max-w-6xl space-y-6 px-4">
+                        <div className="container mx-auto max-w-7xl space-y-6 px-4 sm:px-6">
                             {group.items.map(({ block, index }) =>
                                 renderSingleBlock(block, `${block.blockType}-${index}`, {
                                     linkLists,
