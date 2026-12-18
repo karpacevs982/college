@@ -162,6 +162,29 @@ export function VisualPageBuilder({ page }: { page: PageData }) {
 
     const handleAddCardToGrid = (blockIdx: number) => {
         const blk = blocks[blockIdx]
+        if (blk.blockType === 'infoCards') {
+            const cardsData = Array.isArray(blk.cardsData)
+                ? [...(blk.cardsData as Array<Record<string, unknown>>)]
+                : []
+            const newCard = {
+                title: `Нова картка ${cardsData.length + 1}`,
+                icon: '',
+                color: 'blue',
+                align: '',
+                primaryText: '',
+                mutedText: '',
+                phone: '',
+                phoneNote: '',
+                email: '',
+                bullets: [],
+                links: [],
+            }
+            const nextCards = [...cardsData, newCard]
+            handleUpdateBlock(blockIdx, { ...blk, cardsData: nextCards })
+            setSelectedIdx(blockIdx)
+            setFocusedCardIdx(nextCards.length - 1)
+            return
+        }
         const cards = Array.isArray(blk.cards) ? [...(blk.cards as Array<Record<string, unknown>>)] : []
         const newCard = {
             title: `Нова картка ${cards.length + 1}`,
@@ -516,7 +539,7 @@ export function VisualPageBuilder({ page }: { page: PageData }) {
                         fullBleed: fullWidth,
                         editMode: true,
                         onAddCard:
-                            block.blockType === 'cardGrid'
+                            block.blockType === 'cardGrid' || block.blockType === 'infoCards'
                                 ? () => handleAddCardToGrid(idx)
                                 : block.blockType === 'expandableCards'
                                   ? () => handleAddExpandableCard(idx)
@@ -529,6 +552,7 @@ export function VisualPageBuilder({ page }: { page: PageData }) {
                                         : undefined,
                         onSelectCard:
                             block.blockType === 'cardGrid' ||
+                            block.blockType === 'infoCards' ||
                             block.blockType === 'expandableCards' ||
                             block.blockType === 'sidebarDirectory' ||
                             block.blockType === 'documentHub' ||

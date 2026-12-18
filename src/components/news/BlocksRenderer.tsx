@@ -290,6 +290,17 @@ type Block =
               variant?: 'solid' | 'outline'
           }>
       }
+    | {
+          blockType: 'infoCards'
+          sectionIcon?: string
+          sectionColor?: string
+          background?: 'default' | 'muted' | 'transparent'
+          title?: string
+          description?: string
+          columns?: '1' | '2' | '3'
+          align?: 'left' | 'center' | 'right'
+          cardsData?: InfoCardItem[] | null
+      }
     | { blockType: 'infoBanner'; variant: 'info' | 'warning' | 'success'; title?: string; content: unknown }
     | { blockType: 'linkListRef'; linkList?: { id: number | string } | number | string | null; displayMode?: 'grid' | 'list' | 'accordion'; showTitle?: boolean }
     | { blockType: string; [key: string]: unknown }
@@ -402,6 +413,10 @@ export function isFullWidthBlock(b: Block): boolean {
         }
         case 'dataTable': {
             const bg = (b as Extract<Block, { blockType: 'dataTable' }>).background
+            return bg === 'default' || bg === 'muted'
+        }
+        case 'infoCards': {
+            const bg = (b as Extract<Block, { blockType: 'infoCards' }>).background
             return bg === 'default' || bg === 'muted'
         }
         default:
@@ -2341,6 +2356,302 @@ function ButtonGroupBlock({
     )
 }
 
+type InfoCardItem = {
+    title?: string
+    icon?: string
+    color?: string
+    align?: 'left' | 'center' | 'right'
+    primaryText?: string
+    mutedText?: string
+    phone?: string
+    phoneNote?: string
+    email?: string
+    bullets?: string[]
+    links?: Array<{ label: string; href: string; fullWidth?: boolean }>
+}
+
+function renderInlineBold(text: string) {
+    const parts = text.split(/(\*\*[^*]+?\*\*)/g)
+    return parts.map((part, idx) =>
+        part.startsWith('**') && part.endsWith('**') ? (
+            <strong key={idx} className="font-semibold text-foreground">
+                {part.slice(2, -2)}
+            </strong>
+        ) : (
+            <span key={idx}>{part}</span>
+        ),
+    )
+}
+
+function InfoCardsBlock({
+    sectionIcon,
+    sectionColor = 'blue',
+    background = 'transparent',
+    title,
+    description,
+    columns = '1',
+    align = 'center',
+    cardsData,
+    editMode,
+    onAddCard,
+    onSelectCard,
+}: Extract<Block, { blockType: 'infoCards' }> & {
+    editMode?: boolean
+    onAddCard?: () => void
+    onSelectCard?: (cardIdx: number) => void
+}) {
+    const cards = Array.isArray(cardsData) ? cardsData : []
+    if (cards.length === 0 && !editMode) return null
+
+    const SectionIcon = getLucideIcon(sectionIcon)
+    const sc = getColorClasses(sectionColor)
+    const isBand = background === 'default' || background === 'muted'
+
+    const sectionHeaderAlign =
+        align === 'left'
+            ? 'items-start text-left'
+            : align === 'right'
+              ? 'items-end text-right'
+              : 'items-center text-center'
+
+    const gridCls =
+        columns === '1'
+            ? 'mx-auto grid max-w-[900px] grid-cols-1 gap-6'
+            : columns === '2'
+              ? 'grid grid-cols-1 gap-6 md:grid-cols-2'
+              : 'grid grid-cols-1 gap-6 md:grid-cols-3'
+
+    const inner = (
+        <div className="space-y-8">
+            {(title || description || SectionIcon) && (
+                <div className={`flex flex-col space-y-3 ${sectionHeaderAlign}`}>
+                    {SectionIcon && (
+                        <div className={`inline-flex rounded-full p-2.5 ${sc.iconBg}`}>
+                            <SectionIcon className={`h-6 w-6 ${sc.iconText}`} />
+                        </div>
+                    )}
+                    {title && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2>}
+                    {description && <p className="max-w-3xl text-muted-foreground">{description}</p>}
+                </div>
+            )}
+
+            <div className={gridCls}>
+                {cards.map((card, idx) => {
+                    const cardAlign = card.align ?? align
+                    const alignFlexCls =
+                        cardAlign === 'left'
+                            ? 'items-start text-left'
+                            : cardAlign === 'right'
+                              ? 'items-end text-right'
+                              : 'items-center text-center'
+                    const cc = getColorClasses(card.color || sectionColor)
+                    const CardIcon = getLucideIcon(card.icon)
+                    const bullets = Array.isArray(card.bullets)
+                        ? card.bullets.filter((b) => String(b ?? '').trim().length > 0)
+                        : []
+                    const links = Array.isArray(card.links)
+                        ? card.links.filter((l) => String(l?.label ?? '').trim().length > 0)
+                        : []
+
+                    const phoneDigits = String(card.phone ?? '').replace(/[^\d+]/g, '')
+                    const telHref = phoneDigits
+                        ? phoneDigits.startsWith('0')
+                            ? `tel:+38${phoneDigits}`
+                            : `tel:${phoneDigits}`
+                        : ''
+
+                    return (
+                        <div
+                            key={idx}
+                            data-reveal="true"
+                            onClick={
+                                editMode && onSelectCard
+                                    ? (e) => {
+                                          e.stopPropagation()
+                                          onSelectCard(idx)
+                                      }
+                                    : undefined
+                            }
+                            className={`relative rounded-xl border bg-card p-6 shadow-sm transition hover:shadow-md dark:border-gray-800 dark:bg-gray-900/90 ${
+                                editMode ? 'cursor-pointer hover:border-blue-500' : ''
+                            }`}
+                        >
+                            {editMode && onSelectCard && (
+                                <span className="absolute top-3 right-3 rounded-full bg-blue-600/20 px-2.5 py-0.5 text-[11px] font-semibold text-blue-500">
+                                    Картка #{idx + 1}
+                                </span>
+                            )}
+                            <div className={`flex flex-col space-y-3 ${alignFlexCls}`}>
+                                {CardIcon && !card.title && (
+                                    <CardIcon className={`h-5 w-5 shrink-0 ${cc.iconText}`} />
+                                )}
+
+                                {card.title && (
+                                    <div
+                                        className={`flex items-center gap-2 ${
+                                            cardAlign === 'center'
+                                                ? 'justify-center'
+                                                : cardAlign === 'right'
+                                                  ? 'justify-end'
+                                                  : 'justify-start'
+                                        }`}
+                                    >
+                                        {CardIcon && <CardIcon className={`h-5 w-5 shrink-0 ${cc.iconText}`} />}
+                                        <h3 className="text-lg font-bold leading-snug sm:text-xl">
+                                            {card.title}
+                                        </h3>
+                                    </div>
+                                )}
+
+                                {card.primaryText && (
+                                    <div className="space-y-1.5 text-sm font-semibold leading-relaxed sm:text-base">
+                                        {card.primaryText.split(/\r?\n/).map((line, lIdx) => (
+                                            <p key={lIdx}>{renderInlineBold(line)}</p>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {card.mutedText && (
+                                    <div className="space-y-1 text-sm leading-relaxed text-muted-foreground">
+                                        {card.mutedText.split(/\r?\n/).map((line, lIdx) => (
+                                            <p key={lIdx}>{renderInlineBold(line)}</p>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {(card.phone || card.phoneNote) && (
+                                    <div className={`flex flex-col space-y-1 text-sm ${alignFlexCls}`}>
+                                        {card.phone && (
+                                            <a
+                                                href={telHref}
+                                                onClick={(e) => {
+                                                    if (editMode) e.preventDefault()
+                                                    else e.stopPropagation()
+                                                }}
+                                                className={`inline-flex items-center gap-2 font-medium hover:underline ${cc.iconText}`}
+                                            >
+                                                <Phone className="h-4 w-4 shrink-0" />
+                                                <span>{card.phone}</span>
+                                            </a>
+                                        )}
+                                        {card.phoneNote && (
+                                            <span className="text-muted-foreground">{card.phoneNote}</span>
+                                        )}
+                                    </div>
+                                )}
+
+                                {card.email && (
+                                    <a
+                                        href={`mailto:${card.email.trim()}`}
+                                        onClick={(e) => {
+                                            if (editMode) e.preventDefault()
+                                            else e.stopPropagation()
+                                        }}
+                                        className={`inline-flex items-center gap-2 text-sm font-medium hover:underline ${cc.iconText}`}
+                                    >
+                                        <Mail className="h-4 w-4 shrink-0" />
+                                        <span>{card.email}</span>
+                                    </a>
+                                )}
+
+                                {bullets.length > 0 && (
+                                    <ul
+                                        className={`w-full space-y-2 text-sm ${
+                                            cardAlign === 'center'
+                                                ? 'text-center'
+                                                : cardAlign === 'right'
+                                                  ? 'text-right'
+                                                  : 'text-left'
+                                        }`}
+                                    >
+                                        {bullets.map((b, bIdx) => (
+                                            <li
+                                                key={bIdx}
+                                                className={`flex items-start gap-2 ${
+                                                    cardAlign === 'center'
+                                                        ? 'justify-center'
+                                                        : cardAlign === 'right'
+                                                          ? 'justify-end'
+                                                          : 'justify-start'
+                                                }`}
+                                            >
+                                                <span className={`font-bold ${cc.iconText}`}>•</span>
+                                                <span className="text-muted-foreground">
+                                                    {renderInlineBold(b)}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+
+                                {links.length > 0 && (
+                                    <div
+                                        className={`flex w-full flex-col gap-2.5 pt-1 ${
+                                            cardAlign === 'center'
+                                                ? 'items-center'
+                                                : cardAlign === 'right'
+                                                  ? 'items-end'
+                                                  : 'items-start'
+                                        }`}
+                                    >
+                                        {links.map((lnk, lIdx) => {
+                                            const href = String(lnk.href ?? '').trim()
+                                            const isWide = lnk.fullWidth !== false && columns === '1'
+                                            const btnCls = `inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r ${cc.gradient} px-5 py-3 text-sm font-medium text-white shadow transition hover:opacity-95 ${
+                                                isWide ? 'w-full' : ''
+                                            }`
+                                            if (!href || editMode) {
+                                                return (
+                                                    <span key={lIdx} className={btnCls}>
+                                                        <span>{lnk.label}</span>
+                                                        {href && <ExternalLink className="h-4 w-4 shrink-0" />}
+                                                    </span>
+                                                )
+                                            }
+                                            return (
+                                                <SmartActionLink key={lIdx} href={href} className={btnCls}>
+                                                    <span>{lnk.label}</span>
+                                                    <ExternalLink className="h-4 w-4 shrink-0" />
+                                                </SmartActionLink>
+                                            )
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )
+                })}
+
+                {editMode && onAddCard && (
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation()
+                            onAddCard()
+                        }}
+                        className="flex min-h-[110px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-blue-500/50 bg-blue-500/5 p-6 text-blue-500 transition hover:border-blue-500 hover:bg-blue-500/15"
+                    >
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white shadow">
+                            <Plus className="h-5 w-5" />
+                        </span>
+                        <span className="text-sm font-semibold">Додати інфо-картку</span>
+                    </button>
+                )}
+            </div>
+        </div>
+    )
+
+    if (isBand) {
+        return (
+            <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
+                <div className="container mx-auto max-w-7xl px-4 sm:px-6">{inner}</div>
+            </section>
+        )
+    }
+
+    return <section className="my-10">{inner}</section>
+}
+
 const BANNER_STYLES: Record<string, { wrap: string; icon: LucideIcon; iconColor: string }> = {
     info: { wrap: 'border-blue-200 bg-blue-50 dark:border-blue-900/50 dark:bg-blue-900/15', icon: Info, iconColor: 'text-blue-600 dark:text-blue-400' },
     warning: { wrap: 'border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-900/15', icon: AlertTriangle, iconColor: 'text-amber-600 dark:text-amber-400' },
@@ -2608,6 +2919,16 @@ export function renderSingleBlock(
                     key={key}
                     {...(b as Extract<Block, { blockType: 'buttonGroup' }>)}
                     editMode={opts.editMode}
+                />
+            )
+        case 'infoCards':
+            return (
+                <InfoCardsBlock
+                    key={key}
+                    {...(b as Extract<Block, { blockType: 'infoCards' }>)}
+                    editMode={opts.editMode}
+                    onAddCard={opts.onAddCard}
+                    onSelectCard={opts.onSelectCard}
                 />
             )
         case 'infoBanner': {

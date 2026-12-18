@@ -292,6 +292,47 @@ const createStatements = [
     `CREATE INDEX IF NOT EXISTS _news_v_blocks_data_table_order_idx ON _news_v_blocks_data_table (_order)`,
     `CREATE INDEX IF NOT EXISTS _news_v_blocks_data_table_parent_id_idx ON _news_v_blocks_data_table (_parent_id)`,
     `CREATE INDEX IF NOT EXISTS _news_v_blocks_data_table_path_idx ON _news_v_blocks_data_table (_path)`,
+
+    // InfoCards block for Articles
+    `CREATE TABLE IF NOT EXISTS articles_blocks_info_cards (
+        _order integer NOT NULL,
+        _parent_id integer NOT NULL,
+        _path text NOT NULL,
+        id text PRIMARY KEY NOT NULL,
+        section_icon text,
+        section_color text DEFAULT 'blue',
+        background text DEFAULT 'transparent',
+        title text,
+        description text,
+        columns text DEFAULT '1',
+        align text DEFAULT 'center',
+        cards_data text,
+        block_name text,
+        FOREIGN KEY (_parent_id) REFERENCES articles(id) ON UPDATE no action ON DELETE cascade
+    )`,
+    `CREATE TABLE IF NOT EXISTS _articles_v_blocks_info_cards (
+        _order integer NOT NULL,
+        _parent_id integer NOT NULL,
+        _path text NOT NULL,
+        id integer PRIMARY KEY NOT NULL,
+        section_icon text,
+        section_color text DEFAULT 'blue',
+        background text DEFAULT 'transparent',
+        title text,
+        description text,
+        columns text DEFAULT '1',
+        align text DEFAULT 'center',
+        cards_data text,
+        _uuid text,
+        block_name text,
+        FOREIGN KEY (_parent_id) REFERENCES _articles_v(id) ON UPDATE no action ON DELETE cascade
+    )`,
+    `CREATE INDEX IF NOT EXISTS articles_blocks_info_cards_order_idx ON articles_blocks_info_cards (_order)`,
+    `CREATE INDEX IF NOT EXISTS articles_blocks_info_cards_parent_id_idx ON articles_blocks_info_cards (_parent_id)`,
+    `CREATE INDEX IF NOT EXISTS articles_blocks_info_cards_path_idx ON articles_blocks_info_cards (_path)`,
+    `CREATE INDEX IF NOT EXISTS _articles_v_blocks_info_cards_order_idx ON _articles_v_blocks_info_cards (_order)`,
+    `CREATE INDEX IF NOT EXISTS _articles_v_blocks_info_cards_parent_id_idx ON _articles_v_blocks_info_cards (_parent_id)`,
+    `CREATE INDEX IF NOT EXISTS _articles_v_blocks_info_cards_path_idx ON _articles_v_blocks_info_cards (_path)`,
 ]
 
 const alterStatements = [
