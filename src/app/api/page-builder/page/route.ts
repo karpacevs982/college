@@ -55,6 +55,10 @@ function sanitizeBlockForSave(block: Record<string, unknown>): Record<string, un
     const out: Record<string, unknown> = {}
     for (const [key, val] of Object.entries(block)) {
         if (val === undefined) continue
+        if ((key === 'sectionIcon' || key === 'badgeIcon' || key === 'icon') && val === '') {
+            out[key] = null
+            continue
+        }
         if ((key === 'media' || key === 'backgroundImage' || key === 'linkList') && val && typeof val === 'object') {
             const id = (val as { id?: number | string }).id
             out[key] = id ?? null

@@ -3,7 +3,13 @@
 import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, ExternalLink, FilePlus2, FileText, FolderOpen, FolderPlus, Link2, Newspaper, Plus, Trash2, Unlink2, Upload, X } from 'lucide-react'
 import { COLOR_OPTIONS, ICON_OPTIONS, SECTION_BG_OPTIONS } from '@/blocks/shared-options'
-import { parseMergedCardLinks, remapMergedLinksOnDelete, toggleCardMergeLink } from '@/lib/card-grid-merge'
+import {
+    isCardGridAccordion,
+    parseMergedCardLinks,
+    remapMergedLinksOnDelete,
+    setCardGridAccordion,
+    toggleCardMergeLink,
+} from '@/lib/card-grid-merge'
 import {
     addFileAtPath,
     addFolderAtPath,
@@ -1791,6 +1797,17 @@ export function BlockEditorDrawer({
                                 />
                             </Field>
                         </div>
+                        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs text-slate-200">
+                            <input
+                                type="checkbox"
+                                checked={isCardGridAccordion(blockName)}
+                                onChange={(e) =>
+                                    set({ blockName: setCardGridAccordion(blockName, e.target.checked) })
+                                }
+                                className="h-4 w-4 rounded accent-blue-600"
+                            />
+                            <span>Режим акордеона (картки розкриваються по кліку)</span>
+                        </label>
 
                         <div className="space-y-3 border-t border-slate-800 pt-4">
                             <div className="flex items-center justify-between">

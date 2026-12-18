@@ -6,6 +6,7 @@ import {
     Info,
     AlertTriangle,
     CheckCircle2,
+    ChevronDown,
     ArrowUpRight,
     ArrowRight,
     FileText,
@@ -23,7 +24,7 @@ import {
 import { RichText } from '@payloadcms/richtext-lexical/react'
 
 import { getColorClasses } from '@/lib/cms-colors'
-import { groupMergedCards } from '@/lib/card-grid-merge'
+import { groupMergedCards, isCardGridAccordion } from '@/lib/card-grid-merge'
 import type { LinkList, LinkListItem } from '@/lib/link-lists'
 import type { PageDynamicData } from '@/lib/pages'
 import { AnimatedCounter } from '@/components/animated-counter'
@@ -1796,6 +1797,85 @@ function CardGridBlock({
     const isBand = background === 'default' || background === 'muted'
     const groups = groupMergedCards(safeCards, blockName)
     const maxCols = Math.max(1, Number(columns) || 3)
+    const isAccordion = isCardGridAccordion(blockName)
+
+    const renderAccordionCard = (card: CardData, index: number, insideMerged = false) => {
+        const c = getColorClasses(card.color)
+        const Icon = getLucideIcon(card.icon)
+        return (
+            <details
+                key={index}
+                className={
+                    insideMerged
+                        ? 'group py-3 first:pt-0 last:pb-0'
+                        : 'group rounded-xl border bg-card transition hover:shadow-sm dark:border-gray-800 dark:bg-gray-900/90'
+                }
+            >
+                <summary
+                    className={`flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden ${
+                        insideMerged ? 'py-1' : 'p-5'
+                    }`}
+                >
+                    <div className="flex min-w-0 items-center gap-3">
+                        {Icon && (
+                            <div
+                                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${c.iconBg}`}
+                            >
+                                <Icon className={`h-5 w-5 ${c.iconText}`} />
+                            </div>
+                        )}
+                        <span className="text-base font-semibold sm:text-lg">{card.title}</span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                        {editMode && onSelectCard && (
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                    onSelectCard(index)
+                                }}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-500"
+                            >
+                                <Pencil className="h-3 w-3" /> Змінити
+                            </button>
+                        )}
+                        <ChevronDown className="h-5 w-5 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
+                    </div>
+                </summary>
+                <div
+                    className={`space-y-3 border-t border-border/60 dark:border-gray-800/80 ${
+                        insideMerged ? 'mt-2 pt-3' : 'px-5 py-4'
+                    }`}
+                >
+                    {card.description && (
+                        <p className="text-sm leading-relaxed text-muted-foreground">{card.description}</p>
+                    )}
+                    {card.bullets && card.bullets.length > 0 && (
+                        <ul className="space-y-2">
+                            {card.bullets.map((b, bIdx) => (
+                                <li key={bIdx} className="flex items-start gap-2 text-sm text-muted-foreground">
+                                    <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${c.iconText}`} />
+                                    <span>{b.text}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {card.href && (
+                        <div>
+                            <SmartActionLink
+                                href={card.href}
+                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:underline dark:text-sky-400"
+                            >
+                                <span>Перейти / Відкрити</span>
+                                <ArrowUpRight className="h-4 w-4" />
+                            </SmartActionLink>
+                        </div>
+                    )}
+                </div>
+            </details>
+        )
+    }
 
     const renderCardInner = (card: CardData) => {
         const c = getColorClasses(card.color)
@@ -1851,6 +1931,9 @@ function CardGridBlock({
                 {groups.map((group) => {
                     if (group.length === 1) {
                         const { card, index } = group[0]
+                        if (isAccordion) {
+                            return renderAccordionCard(card, index, false)
+                        }
                         const c = getColorClasses(card.color)
                         const inner = renderCardInner(card)
                         const cls = `rounded-xl border bg-card p-6 transition dark:border-gray-800 dark:bg-gray-900/90 ${
@@ -1935,6 +2018,13 @@ function CardGridBlock({
                         >
                             <div className={innerGridCls}>
                                 {group.map(({ card, index }) => {
+                                    if (isAccordion) {
+                                        return (
+                                            <div key={index} className={itemPadCls}>
+                                                {renderAccordionCard(card, index, true)}
+                                            </div>
+                                        )
+                                    }
                                     const inner = renderCardInner(card)
                                     if (editMode && onSelectCard) {
                                         return (

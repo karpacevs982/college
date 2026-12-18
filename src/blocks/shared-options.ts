@@ -38,6 +38,7 @@ export const ICON_OPTIONS = [
     // Списки / звіти
     { label: 'Список — ClipboardList', value: 'ClipboardList' },
     { label: 'Список ✓ — ClipboardCheck', value: 'ClipboardCheck' },
+    { label: 'Акордеон/список — ListCollapse', value: 'ListCollapse' },
     { label: 'Чек-лист — ListChecks', value: 'ListChecks' },
     { label: 'Діаграма — BarChart3', value: 'BarChart3' },
     // Освіта / наука

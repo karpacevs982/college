@@ -1,4 +1,18 @@
 const MERGE_TAG_RE = /\s*\[merge:([0-9,\s]*)\]/i
+const ACCORDION_TAG_RE = /\s*\[accordion\]/i
+
+export function isCardGridAccordion(blockName?: string | null): boolean {
+    return ACCORDION_TAG_RE.test(blockName ?? '')
+}
+
+export function setCardGridAccordion(
+    blockName: string | null | undefined,
+    enabled: boolean,
+): string {
+    const base = (blockName ?? '').replace(ACCORDION_TAG_RE, '').trim()
+    if (!enabled) return base
+    return base ? `${base} [accordion]` : '[accordion]'
+}
 
 /**
  * Повертає набір індексів карток (1..N-1), які об'єднані з попередньою карткою (i - 1).
