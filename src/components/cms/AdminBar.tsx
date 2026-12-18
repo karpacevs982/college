@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
     ChevronDown,
+    Download,
     Eye,
     FilePlus2,
     FolderKanban,
@@ -88,6 +89,7 @@ export function AdminBar() {
     const [submitting, setSubmitting] = useState(false)
     const [adopting, setAdopting] = useState(false)
     const [deleting, setDeleting] = useState(false)
+    const [importingCourses, setImportingCourses] = useState(false)
     const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
     useEffect(() => {
@@ -213,6 +215,44 @@ export function AdminBar() {
             setErrorMsg('Помилка з’єднання із сервером')
         } finally {
             setSubmitting(false)
+        }
+    }
+
+    const handleImportShortCourses = async () => {
+        const ok = window.confirm(
+            'Імпортувати всі короткострокові курси з http://kk.nau.edu.ua/ на цю сторінку?\n\nВаш поточний пункт «BUSINESS ENGLISH» збережеться без змін.',
+        )
+        if (!ok) return
+        setImportingCourses(true)
+        try {
+            const res = await fetch('/api/page-builder/import-short-courses', {
+                method: 'POST',
+                credentials: 'include',
+            })
+            const data = (await res.json()) as {
+                ok?: boolean
+                totalFound?: number
+                importedCount?: number
+                skippedCount?: number
+                errors?: string[]
+                error?: string
+            }
+            if (!res.ok || !data.ok) {
+                window.alert(data.error || 'Не вдалося імпортувати курси')
+                return
+            }
+            const errNote =
+                data.errors && data.errors.length > 0
+                    ? `\nПомилки (${data.errors.length}): ${data.errors.slice(0, 3).join('; ')}`
+                    : ''
+            window.alert(
+                `Готово!\nЗнайдено в меню kk.nau.edu.ua: ${data.totalFound ?? 0}\nСтворено нових сторінок курсів: ${data.importedCount ?? 0}\nПропущено (вже є): ${data.skippedCount ?? 0}${errNote}`,
+            )
+            window.location.reload()
+        } catch {
+            window.alert('Помилка з’єднання із сервером')
+        } finally {
+            setImportingCourses(false)
         }
     }
 
@@ -391,6 +431,25 @@ export function AdminBar() {
                             >
                                 <span>Payload</span>
                             </a>
+
+                            {cmsPage.slug === 'korotkostrokovi-kursi' && (
+                                <button
+                                    type="button"
+                                    disabled={importingCourses}
+                                    onClick={handleImportShortCourses}
+                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-500/50 bg-emerald-600/20 px-3 py-1.5 font-semibold text-emerald-200 transition hover:bg-emerald-600 hover:text-white disabled:opacity-50"
+                                    title="Автоматично перетягнути всі курси зі вкладки «Короткострокові курси» сайту kk.nau.edu.ua"
+                                >
+                                    {importingCourses ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                        <Download className="h-3.5 w-3.5" />
+                                    )}
+                                    <span>
+                                        {importingCourses ? 'Імпорт...' : 'Імпорт з kk.nau.edu.ua'}
+                                    </span>
+                                </button>
+                            )}
 
                             {cmsPage.slug !== 'home' && (
                                 <button
