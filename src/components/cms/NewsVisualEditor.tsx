@@ -882,10 +882,10 @@ export function NewsVisualEditor({
                                             })
                                         }
                                         rows={Math.min(
-                                            10,
+                                            18,
                                             Math.max(
-                                                4,
-                                                lexicalToPlainText(blk.content).split('\n').length + 1,
+                                                8,
+                                                lexicalToPlainText(blk.content).split('\n').length + 2,
                                             ),
                                         )}
                                         placeholder="Текст абзацу..."

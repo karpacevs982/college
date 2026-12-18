@@ -124,7 +124,7 @@ export function plainTextToLexical(text: string) {
             continue
         }
 
-        children.push(makeParagraphNode(line.trim()))
+        children.push(makeParagraphNode(line))
         i++
     }
 

@@ -2966,7 +2966,7 @@ export function BlockEditorDrawer({
                             <RichTextMiniEditor
                                 value={block.content}
                                 onChange={(content) => set({ content })}
-                                rows={10}
+                                rows={16}
                                 theme="dark"
                             />
                         </Field>
@@ -2999,7 +2999,7 @@ export function BlockEditorDrawer({
                             <RichTextMiniEditor
                                 value={block.content}
                                 onChange={(content) => set({ content })}
-                                rows={5}
+                                rows={8}
                                 theme="dark"
                             />
                         </Field>

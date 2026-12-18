@@ -8,7 +8,7 @@ import { lexicalToPlainText, plainTextToLexical } from './block-templates'
 export function RichTextMiniEditor({
     value,
     onChange,
-    rows = 8,
+    rows = 14,
     placeholder = 'Введіть текст... Виділіть фрагмент і натисніть B / I / U або додайте список.',
     theme = 'dark',
 }: {
@@ -19,20 +19,19 @@ export function RichTextMiniEditor({
     theme?: 'dark' | 'auto'
 }) {
     const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+    const lastEmittedRef = useRef<unknown>(null)
     const [text, setText] = useState(() => lexicalToPlainText(value))
 
     useEffect(() => {
-        const incoming = lexicalToPlainText(value)
-        const currentNormalized = lexicalToPlainText(plainTextToLexical(text))
-        if (incoming !== currentNormalized) {
-            setText(incoming)
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        if (value === lastEmittedRef.current) return
+        setText(lexicalToPlainText(value))
     }, [value])
 
     const applyText = (nextText: string, selStart?: number, selEnd?: number) => {
+        const lexical = plainTextToLexical(nextText)
+        lastEmittedRef.current = lexical
         setText(nextText)
-        onChange(plainTextToLexical(nextText))
+        onChange(lexical)
         if (selStart !== undefined && selEnd !== undefined) {
             requestAnimationFrame(() => {
                 const el = textareaRef.current
@@ -118,10 +117,11 @@ export function RichTextMiniEditor({
             ? 'inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-200 transition hover:bg-slate-700 hover:text-white'
             : 'inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-foreground transition hover:bg-background'
 
+    const minHCls = rows >= 10 ? 'min-h-[280px]' : 'min-h-[160px]'
     const textareaCls =
         theme === 'dark'
-            ? 'w-full rounded-b-lg border border-t-0 border-slate-700 bg-slate-900 px-3 py-2.5 text-sm leading-relaxed text-white placeholder-slate-500 outline-none focus:border-blue-500'
-            : 'w-full rounded-b-xl border border-t-0 border-border bg-background px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-500'
+            ? `w-full resize-y rounded-b-lg border border-t-0 border-slate-700 bg-slate-900 px-3 py-2.5 text-sm leading-relaxed text-white placeholder-slate-500 outline-none focus:border-blue-500 ${minHCls}`
+            : `w-full resize-y rounded-b-xl border border-t-0 border-border bg-background px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-500 ${minHCls}`
 
     return (
         <div>
@@ -185,8 +185,10 @@ export function RichTextMiniEditor({
                 value={text}
                 onChange={(e) => {
                     const next = e.target.value
+                    const lexical = plainTextToLexical(next)
+                    lastEmittedRef.current = lexical
                     setText(next)
-                    onChange(plainTextToLexical(next))
+                    onChange(lexical)
                 }}
                 placeholder={placeholder}
                 className={textareaCls}
