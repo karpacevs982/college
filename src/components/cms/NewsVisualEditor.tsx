@@ -33,6 +33,7 @@ import {
     lexicalToPlainText,
     plainTextToLexical,
 } from '@/components/cms/visual-builder/block-templates'
+import { RichTextMiniEditor } from '@/components/cms/visual-builder/RichTextMiniEditor'
 import {
     PdfPickerModal,
     type PickedDocument,
@@ -872,23 +873,23 @@ export function NewsVisualEditor({
                                 )}
 
                                 {blk.blockType === 'paragraph' && (
-                                    <textarea
+                                    <RichTextMiniEditor
+                                        value={blk.content}
+                                        onChange={(content) =>
+                                            updateBlock(idx, {
+                                                blockType: 'paragraph',
+                                                content,
+                                            })
+                                        }
                                         rows={Math.min(
                                             10,
                                             Math.max(
-                                                3,
+                                                4,
                                                 lexicalToPlainText(blk.content).split('\n').length + 1,
                                             ),
                                         )}
-                                        value={lexicalToPlainText(blk.content)}
-                                        onChange={(e) =>
-                                            updateBlock(idx, {
-                                                blockType: 'paragraph',
-                                                content: plainTextToLexical(e.target.value),
-                                            })
-                                        }
                                         placeholder="Текст абзацу..."
-                                        className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-500"
+                                        theme="auto"
                                     />
                                 )}
 

@@ -33,6 +33,7 @@ import {
 import { CreateSubpageModal } from './CreateSubpageModal'
 import { NewsPickerModal, type PickedNews } from './NewsPickerModal'
 import { PdfPickerModal, type PickedDocument } from './PdfPickerModal'
+import { RichTextMiniEditor } from './RichTextMiniEditor'
 
 const inputCls =
     'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-blue-500'
@@ -2961,12 +2962,12 @@ export function BlockEditorDrawer({
             case 'paragraph':
                 return (
                     <div className="space-y-4">
-                        <Field label="Текст (кожен новий рядок — окремий абзац)">
-                            <textarea
+                        <Field label="Текст і форматування">
+                            <RichTextMiniEditor
+                                value={block.content}
+                                onChange={(content) => set({ content })}
                                 rows={10}
-                                value={lexicalToPlainText(block.content)}
-                                onChange={(e) => set({ content: plainTextToLexical(e.target.value) })}
-                                className={inputCls}
+                                theme="dark"
                             />
                         </Field>
                     </div>
@@ -2995,11 +2996,11 @@ export function BlockEditorDrawer({
                             />
                         </Field>
                         <Field label="Текст">
-                            <textarea
+                            <RichTextMiniEditor
+                                value={block.content}
+                                onChange={(content) => set({ content })}
                                 rows={5}
-                                value={lexicalToPlainText(block.content)}
-                                onChange={(e) => set({ content: plainTextToLexical(e.target.value) })}
-                                className={inputCls}
+                                theme="dark"
                             />
                         </Field>
                     </div>

@@ -11,38 +11,131 @@ export type BlockTemplate = {
     createDefault: () => VisualBlock
 }
 
-export function plainTextToLexical(text: string) {
-    const lines = text
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter((l, idx, arr) => l.length > 0 || (arr.length === 1 && idx === 0))
+function makeLexicalTextNode(text: string, format = 0) {
+    return {
+        type: 'text',
+        text,
+        format,
+        version: 1,
+        detail: 0,
+        mode: 'normal',
+        style: '',
+    }
+}
 
-    const paragraphs = lines.length > 0 ? lines : ['']
+function parseInlineToLexicalNodes(line: string) {
+    if (!line) return []
+    const nodes: ReturnType<typeof makeLexicalTextNode>[] = []
+    const tokenRe = /(\*\*[^*\n]+?\*\*|__[^_\n]+?__|\*[^*\n]+?\*)/g
+    let lastIdx = 0
+    let m: RegExpExecArray | null
+
+    while ((m = tokenRe.exec(line)) !== null) {
+        if (m.index > lastIdx) {
+            nodes.push(makeLexicalTextNode(line.slice(lastIdx, m.index), 0))
+        }
+        const token = m[0]
+        if (token.startsWith('**') && token.endsWith('**')) {
+            nodes.push(makeLexicalTextNode(token.slice(2, -2), 1))
+        } else if (token.startsWith('__') && token.endsWith('__')) {
+            nodes.push(makeLexicalTextNode(token.slice(2, -2), 8))
+        } else if (token.startsWith('*') && token.endsWith('*')) {
+            nodes.push(makeLexicalTextNode(token.slice(1, -1), 2))
+        }
+        lastIdx = m.index + token.length
+    }
+
+    if (lastIdx < line.length) {
+        nodes.push(makeLexicalTextNode(line.slice(lastIdx), 0))
+    }
+
+    return nodes
+}
+
+function makeParagraphNode(line: string) {
+    return {
+        type: 'paragraph',
+        children: parseInlineToLexicalNodes(line),
+        direction: 'ltr',
+        format: '',
+        indent: 0,
+        textFormat: 0,
+        textStyle: '',
+        version: 1,
+    }
+}
+
+function makeListNode(listType: 'bullet' | 'number', items: string[]) {
+    return {
+        type: 'list',
+        listType,
+        tag: listType === 'bullet' ? 'ul' : 'ol',
+        start: 1,
+        direction: 'ltr',
+        format: '',
+        indent: 0,
+        version: 1,
+        children: items.map((itemText, idx) => ({
+            type: 'listitem',
+            value: idx + 1,
+            checked: undefined,
+            direction: 'ltr',
+            format: '',
+            indent: 0,
+            version: 1,
+            children: parseInlineToLexicalNodes(itemText),
+        })),
+    }
+}
+
+export function plainTextToLexical(text: string) {
+    const rawLines = text.split(/\r?\n/)
+    const children: Array<ReturnType<typeof makeParagraphNode> | ReturnType<typeof makeListNode>> = []
+
+    let i = 0
+    while (i < rawLines.length) {
+        const line = rawLines[i]
+        const trimmedStart = line.trimStart()
+        const bulletMatch = trimmedStart.match(/^[•\-*]\s+(.*)$/)
+        const numberMatch = trimmedStart.match(/^\d+[.)]\s+(.*)$/)
+
+        if (bulletMatch && !trimmedStart.startsWith('**')) {
+            const listItems: string[] = []
+            while (i < rawLines.length) {
+                const t = rawLines[i].trimStart()
+                const bm = t.match(/^[•\-*]\s+(.*)$/)
+                if (!bm || t.startsWith('**')) break
+                listItems.push(bm[1].trim())
+                i++
+            }
+            children.push(makeListNode('bullet', listItems))
+            continue
+        }
+
+        if (numberMatch) {
+            const listItems: string[] = []
+            while (i < rawLines.length) {
+                const nm = rawLines[i].trimStart().match(/^\d+[.)]\s+(.*)$/)
+                if (!nm) break
+                listItems.push(nm[1].trim())
+                i++
+            }
+            children.push(makeListNode('number', listItems))
+            continue
+        }
+
+        children.push(makeParagraphNode(line.trim()))
+        i++
+    }
+
+    if (children.length === 0) {
+        children.push(makeParagraphNode(''))
+    }
+
     return {
         root: {
             type: 'root',
-            children: paragraphs.map((line) => ({
-                type: 'paragraph',
-                children: line
-                    ? [
-                          {
-                              type: 'text',
-                              text: line,
-                              format: 0,
-                              version: 1,
-                              detail: 0,
-                              mode: 'normal',
-                              style: '',
-                          },
-                      ]
-                    : [],
-                direction: 'ltr',
-                format: '',
-                indent: 0,
-                textFormat: 0,
-                textStyle: '',
-                version: 1,
-            })),
+            children,
             direction: 'ltr',
             format: '',
             indent: 0,
@@ -56,18 +149,40 @@ export function lexicalToPlainText(value: unknown): string {
     const root = (value as { root?: { children?: unknown[] } }).root
     if (!root || !Array.isArray(root.children)) return ''
 
-    const extractText = (node: unknown): string => {
+    const extractInline = (node: unknown): string => {
         if (!node || typeof node !== 'object') return ''
-        const n = node as { text?: string; children?: unknown[] }
-        if (typeof n.text === 'string') return n.text
-        if (Array.isArray(n.children)) return n.children.map(extractText).join('')
+        const n = node as { text?: string; format?: number; type?: string; children?: unknown[] }
+        if (n.type === 'linebreak') return '\n'
+        if (typeof n.text === 'string') {
+            let txt = n.text
+            const fmt = typeof n.format === 'number' ? n.format : 0
+            if (fmt & 8) txt = `__${txt}__`
+            if (fmt & 2) txt = `*${txt}*`
+            if (fmt & 1) txt = `**${txt}**`
+            return txt
+        }
+        if (Array.isArray(n.children)) return n.children.map(extractInline).join('')
         return ''
     }
 
-    return root.children
-        .map(extractText)
-        .filter((line) => line.length > 0)
-        .join('\n')
+    const lines: string[] = []
+    for (const child of root.children) {
+        if (!child || typeof child !== 'object') continue
+        const c = child as { type?: string; listType?: string; tag?: string; children?: unknown[] }
+        if (c.type === 'list' && Array.isArray(c.children)) {
+            const isOrdered = c.listType === 'number' || c.tag === 'ol'
+            c.children.forEach((li, idx) => {
+                const txt = extractInline(li).trim()
+                lines.push(isOrdered ? `${idx + 1}. ${txt}` : `• ${txt}`)
+            })
+        } else {
+            lines.push(extractInline(child))
+        }
+    }
+
+    // Прибираємо єдиний порожній абзац за замовчуванням, щоб поле було чистим
+    if (lines.length === 1 && lines[0] === '') return ''
+    return lines.join('\n')
 }
 
 export const BLOCK_CATEGORIES: Array<{ id: BlockCategory; label: string }> = [

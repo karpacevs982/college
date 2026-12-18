@@ -2364,7 +2364,7 @@ function InfoBannerBlock({
             <div className="min-w-0">
                 {title && <h4 className="mb-1 font-semibold">{title}</h4>}
                 {content ? (
-                    <div className="prose prose-sm max-w-none dark:prose-invert">
+                    <div className="prose prose-sm max-w-none dark:prose-invert [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2 [&_li]:my-1">
                         <RichText data={content as never} />
                     </div>
                 ) : null}
