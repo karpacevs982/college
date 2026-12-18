@@ -503,6 +503,141 @@ function getAdoptPreset(slug: string): {
         }
     }
 
+    if (slug === 'entrants/admission-commission') {
+        return {
+            title: 'Загальна інформація та контакти',
+            blocks: [
+                {
+                    blockType: 'infoCards',
+                    sectionIcon: 'User',
+                    sectionColor: 'blue',
+                    background: 'muted',
+                    title: 'Загальна інформація та контакти',
+                    description: '',
+                    columns: '1',
+                    align: 'center',
+                    cardsData: [
+                        {
+                            title: 'Голова приймальної комісії',
+                            color: 'blue',
+                            primaryText:
+                                'Анатолій Олександрович Андрусевич – начальник коледжу, доктор технічних наук, професор.',
+                            mutedText: '2-й навчальний корпус, 2-й поверх, кабінет 2-205.',
+                            phone: '(067) 824-14-14',
+                            phoneNote: '(будні дні з 09.00 до 16.00)',
+                        },
+                        {
+                            title: 'Заступник голови приймальної комісії',
+                            color: 'blue',
+                            primaryText:
+                                'Дмитро Петрович Власенков – заступник начальника коледжу з навчально-наукової роботи.',
+                            mutedText: '3-й навчальний корпус, 2-й поверх, кабінет 3-206.',
+                            phone: '(067) 296-71-75',
+                            phoneNote: '(будні дні з 09.00 до 16.00)',
+                        },
+                        {
+                            title: 'Відповідальний секретар приймальної комісії',
+                            color: 'blue',
+                            primaryText:
+                                'Красовська Людмила Андріївна — провідний фахівець з профорієнтації.',
+                            mutedText: '3-й навчальний корпус, 2-й поверх, кабінет 3-203.',
+                            phone: '(098) 053-90-50',
+                            phoneNote: '(будні дні з 09:00 до 16:00)',
+                        },
+                        {
+                            title: '',
+                            icon: 'Mail',
+                            color: 'blue',
+                            primaryText: 'Електронна скринька приймальної комісії:',
+                            email: 'vstup.aviacollege@gmail.com',
+                        },
+                        {
+                            title: 'Як до нас дістатися:',
+                            icon: 'MapPin',
+                            color: 'blue',
+                            mutedText: [
+                                '**Від залізничного вокзалу «Кривий Ріг-Головний»:** маршрутне таксі № 205 (зупинка «Авіаколедж»)',
+                                '**Від залізничного вокзалу «Кривий Ріг-Червона»:** маршрутне таксі № 295 або тролейбус № 24 (зупинка «Авіаколедж»)',
+                                '**Від центрального автовокзалу:** маршрутне таксі № 295 або тролейбус № 24 (зупинка «Авіаколедж»)',
+                            ].join('\n'),
+                        },
+                    ],
+                },
+                {
+                    blockType: 'infoCards',
+                    sectionIcon: 'Clock',
+                    sectionColor: 'blue',
+                    background: 'muted',
+                    title: 'Графік роботи приймальної комісії',
+                    description: '',
+                    columns: '3',
+                    align: 'center',
+                    cardsData: [
+                        {
+                            title: 'До 30 червня 2025 року',
+                            icon: 'Calendar',
+                            color: 'blue',
+                            align: 'left',
+                            bullets: [
+                                '**Пн-Пт:** з 09.00 до 14.00',
+                                '**Сб-Нд** – вихідні дні',
+                            ],
+                        },
+                        {
+                            title: 'З 30 червня 2025 року',
+                            icon: 'Calendar',
+                            color: 'blue',
+                            align: 'left',
+                            bullets: [
+                                '**Пн-Чт:** з 09.00 до 17.00',
+                                '**Пт:** з 09.00 до 16.00',
+                                '**Сб:** з 09.00 до 12.00',
+                                '**Нд** – вихідний день',
+                            ],
+                        },
+                        {
+                            title: 'З 11 серпня 2025 року',
+                            icon: 'Calendar',
+                            color: 'blue',
+                            align: 'left',
+                            bullets: [
+                                '**Пн-Пт:** з 09.00 до 14.00',
+                                '**Сб-Нд** – вихідні дні',
+                            ],
+                        },
+                    ],
+                },
+                {
+                    blockType: 'infoCards',
+                    sectionIcon: 'FileText',
+                    sectionColor: 'blue',
+                    background: 'muted',
+                    title: 'Нормативно-правова база приймальної комісії',
+                    description: '',
+                    columns: '1',
+                    align: 'center',
+                    cardsData: [
+                        {
+                            color: 'blue',
+                            links: [
+                                {
+                                    label: 'Положення та інструкції',
+                                    href: '/documents',
+                                    fullWidth: true,
+                                },
+                                {
+                                    label: 'Програми вступних випробувань у формі індивідуальної усної співбесіди',
+                                    href: '/documents',
+                                    fullWidth: true,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        }
+    }
+
     return null
 }
 

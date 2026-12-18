@@ -3006,6 +3006,417 @@ export function BlockEditorDrawer({
                     </div>
                 )
 
+            case 'infoCards': {
+                type InfoCardLink = { label: string; href: string; fullWidth?: boolean }
+                type InfoCardDraft = {
+                    title?: string
+                    icon?: string
+                    color?: string
+                    align?: 'left' | 'center' | 'right' | ''
+                    primaryText?: string
+                    mutedText?: string
+                    phone?: string
+                    phoneNote?: string
+                    email?: string
+                    bullets?: string[]
+                    links?: InfoCardLink[]
+                }
+
+                const cards = arr<InfoCardDraft>('cardsData')
+                const updateCard = (idx: number, patch: Partial<InfoCardDraft>) => {
+                    const next = [...cards]
+                    next[idx] = { ...next[idx], ...patch }
+                    set({ cardsData: next })
+                }
+                const moveCard = (idx: number, dir: -1 | 1) => {
+                    const target = idx + dir
+                    if (target < 0 || target >= cards.length) return
+                    const next = [...cards]
+                    ;[next[idx], next[target]] = [next[target], next[idx]]
+                    set({ cardsData: next })
+                }
+
+                return (
+                    <div className="space-y-4">
+                        <Field label="Заголовок секції">
+                            <input
+                                type="text"
+                                value={str('title')}
+                                onChange={(e) => set({ title: e.target.value })}
+                                className={inputCls}
+                            />
+                        </Field>
+                        <Field label="Підзаголовок секції">
+                            <textarea
+                                rows={2}
+                                value={str('description')}
+                                onChange={(e) => set({ description: e.target.value })}
+                                className={inputCls}
+                            />
+                        </Field>
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field label="Колонок">
+                                <select
+                                    value={str('columns') || '1'}
+                                    onChange={(e) => set({ columns: e.target.value })}
+                                    className={inputCls}
+                                >
+                                    <option value="1">1 колонка</option>
+                                    <option value="2">2 колонки</option>
+                                    <option value="3">3 колонки</option>
+                                </select>
+                            </Field>
+                            <Field label="Вирівнювання">
+                                <select
+                                    value={str('align') || 'center'}
+                                    onChange={(e) => set({ align: e.target.value })}
+                                    className={inputCls}
+                                >
+                                    <option value="left">Ліворуч</option>
+                                    <option value="center">По центру</option>
+                                    <option value="right">Праворуч</option>
+                                </select>
+                            </Field>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field label="Іконка заголовка">
+                                <IconSelect
+                                    value={str('sectionIcon')}
+                                    onChange={(v) => set({ sectionIcon: v })}
+                                />
+                            </Field>
+                            <Field label="Колір іконки">
+                                <ColorSelect
+                                    value={str('sectionColor') || 'blue'}
+                                    onChange={(v) => set({ sectionColor: v })}
+                                />
+                            </Field>
+                        </div>
+                        <Field label="Фон секції">
+                            <BgSelect
+                                value={str('background') || 'transparent'}
+                                onChange={(v) => set({ background: v })}
+                            />
+                        </Field>
+
+                        <div className="space-y-3 border-t border-slate-800 pt-4">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold tracking-wider text-sky-400 uppercase">
+                                    Картки ({cards.length})
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        set({
+                                            cardsData: [
+                                                ...cards,
+                                                {
+                                                    title: `Нова картка ${cards.length + 1}`,
+                                                    icon: '',
+                                                    color: 'blue',
+                                                    align: '',
+                                                    primaryText: '',
+                                                    mutedText: '',
+                                                    phone: '',
+                                                    phoneNote: '',
+                                                    email: '',
+                                                    bullets: [],
+                                                    links: [],
+                                                },
+                                            ],
+                                        })
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500"
+                                >
+                                    <Plus className="h-3.5 w-3.5" /> Додати картку
+                                </button>
+                            </div>
+
+                            {cards.map((card, idx) => {
+                                const links = Array.isArray(card.links) ? card.links : []
+                                const bulletsText = Array.isArray(card.bullets)
+                                    ? card.bullets.join('\n')
+                                    : ''
+                                return (
+                                    <div
+                                        key={idx}
+                                        className={`space-y-2.5 rounded-xl border p-3.5 ${
+                                            focusedCardIndex === idx
+                                                ? 'border-blue-500 bg-blue-950/25'
+                                                : 'border-slate-800 bg-slate-900/60'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs font-semibold text-slate-300">
+                                                Картка #{idx + 1}
+                                            </span>
+                                            <div className="flex items-center gap-1">
+                                                <button
+                                                    type="button"
+                                                    disabled={idx === 0}
+                                                    onClick={() => moveCard(idx, -1)}
+                                                    className="rounded p-1 text-slate-400 hover:bg-slate-800 disabled:opacity-30"
+                                                >
+                                                    <ArrowUp className="h-3.5 w-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={idx === cards.length - 1}
+                                                    onClick={() => moveCard(idx, 1)}
+                                                    className="rounded p-1 text-slate-400 hover:bg-slate-800 disabled:opacity-30"
+                                                >
+                                                    <ArrowDown className="h-3.5 w-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        set({
+                                                            cardsData: cards.filter((_, i) => i !== idx),
+                                                        })
+                                                    }
+                                                    className="rounded p-1 text-red-400 hover:bg-red-950/50"
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <input
+                                            type="text"
+                                            value={card.title || ''}
+                                            onChange={(e) => updateCard(idx, { title: e.target.value })}
+                                            placeholder="Заголовок картки"
+                                            className={inputCls}
+                                        />
+
+                                        <div className="grid grid-cols-3 gap-2">
+                                            <IconSelect
+                                                value={card.icon || ''}
+                                                onChange={(v) => updateCard(idx, { icon: v })}
+                                            />
+                                            <ColorSelect
+                                                value={card.color || 'blue'}
+                                                onChange={(v) => updateCard(idx, { color: v })}
+                                            />
+                                            <select
+                                                value={card.align || ''}
+                                                onChange={(e) =>
+                                                    updateCard(idx, {
+                                                        align: e.target.value as
+                                                            | 'left'
+                                                            | 'center'
+                                                            | 'right'
+                                                            | '',
+                                                    })
+                                                }
+                                                className={inputCls}
+                                                title="Вирівнювання картки"
+                                            >
+                                                <option value="">Як у секції</option>
+                                                <option value="left">Ліворуч</option>
+                                                <option value="center">По центру</option>
+                                                <option value="right">Праворуч</option>
+                                            </select>
+                                        </div>
+
+                                        <textarea
+                                            rows={2}
+                                            value={card.primaryText || ''}
+                                            onChange={(e) => updateCard(idx, { primaryText: e.target.value })}
+                                            placeholder="Основний текст (жирний шрифт, підтримує **слово**)"
+                                            className={inputCls}
+                                        />
+
+                                        <textarea
+                                            rows={2}
+                                            value={card.mutedText || ''}
+                                            onChange={(e) => updateCard(idx, { mutedText: e.target.value })}
+                                            placeholder="Приглушений текст з затемненням (напр. адреса, кабінет)"
+                                            className={inputCls}
+                                        />
+
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <input
+                                                type="text"
+                                                value={card.phone || ''}
+                                                onChange={(e) => updateCard(idx, { phone: e.target.value })}
+                                                placeholder="Телефон (напр. (067) 824-14-14)"
+                                                className={inputCls}
+                                            />
+                                            <input
+                                                type="text"
+                                                value={card.phoneNote || ''}
+                                                onChange={(e) => updateCard(idx, { phoneNote: e.target.value })}
+                                                placeholder="Примітка до тел. (напр. з 09.00 до 16.00)"
+                                                className={inputCls}
+                                            />
+                                        </div>
+
+                                        <input
+                                            type="text"
+                                            value={card.email || ''}
+                                            onChange={(e) => updateCard(idx, { email: e.target.value })}
+                                            placeholder="Email (напр. vstup@example.com)"
+                                            className={inputCls}
+                                        />
+
+                                        <div>
+                                            <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                                                Пункти списку (кожен рядок — новий пункт, **жирний** працює)
+                                            </label>
+                                            <textarea
+                                                rows={3}
+                                                value={bulletsText}
+                                                onChange={(e) =>
+                                                    updateCard(idx, {
+                                                        bullets: e.target.value.split(/\r?\n/),
+                                                    })
+                                                }
+                                                placeholder="**Пн-Пт:** з 09.00 до 14.00"
+                                                className={inputCls}
+                                            />
+                                        </div>
+
+                                        {/* Кнопки/посилання всередині картки */}
+                                        <div className="space-y-2 border-t border-slate-800 pt-2">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-[11px] font-semibold text-slate-400">
+                                                    Кнопки / посилання ({links.length})
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        updateCard(idx, {
+                                                            links: [
+                                                                ...links,
+                                                                {
+                                                                    label: 'Детальніше / Документ',
+                                                                    href: '',
+                                                                    fullWidth: true,
+                                                                },
+                                                            ],
+                                                        })
+                                                    }
+                                                    className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-slate-800 px-2 py-1 text-[11px] font-semibold text-sky-300 hover:bg-slate-700"
+                                                >
+                                                    <Plus className="h-3 w-3" /> Кнопка
+                                                </button>
+                                            </div>
+                                            {links.map((lnk, lIdx) => (
+                                                <div
+                                                    key={lIdx}
+                                                    className="space-y-1.5 rounded-lg border border-slate-800/80 bg-slate-950/60 p-2"
+                                                >
+                                                    <div className="flex items-center gap-1">
+                                                        <input
+                                                            type="text"
+                                                            value={lnk.label}
+                                                            onChange={(e) => {
+                                                                const next = [...links]
+                                                                next[lIdx] = {
+                                                                    ...next[lIdx],
+                                                                    label: e.target.value,
+                                                                }
+                                                                updateCard(idx, { links: next })
+                                                            }}
+                                                            placeholder="Напис на кнопці"
+                                                            className={`${inputCls} flex-1 py-1.5 text-xs`}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                updateCard(idx, {
+                                                                    links: links.filter((_, j) => j !== lIdx),
+                                                                })
+                                                            }
+                                                            className="rounded p-1 text-red-400 hover:bg-red-950/50"
+                                                        >
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                        </button>
+                                                    </div>
+                                                    <div className="flex flex-wrap items-center gap-1">
+                                                        <input
+                                                            type="text"
+                                                            value={lnk.href || ''}
+                                                            onChange={(e) => {
+                                                                const next = [...links]
+                                                                next[lIdx] = {
+                                                                    ...next[lIdx],
+                                                                    href: e.target.value,
+                                                                }
+                                                                updateCard(idx, { links: next })
+                                                            }}
+                                                            placeholder="/documents/... або https://..."
+                                                            className={`${inputCls} min-w-[120px] flex-1 py-1.5 text-xs`}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setPdfTarget(() => (doc: PickedDocument) => {
+                                                                    const next = [...links]
+                                                                    next[lIdx] = {
+                                                                        ...next[lIdx],
+                                                                        href: doc.href,
+                                                                        label:
+                                                                            !next[lIdx].label?.trim() ||
+                                                                            next[lIdx].label ===
+                                                                                'Детальніше / Документ'
+                                                                                ? doc.title
+                                                                                : next[lIdx].label,
+                                                                    }
+                                                                    updateCard(idx, { links: next })
+                                                                })
+                                                            }
+                                                            className="cursor-pointer rounded bg-blue-600/25 px-2 py-1.5 text-[11px] font-semibold text-sky-200 hover:bg-blue-600 hover:text-white"
+                                                        >
+                                                            Файл
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setSubpageTarget({
+                                                                    initialTitle: lnk.label,
+                                                                    onApply: (res) => {
+                                                                        const next = [...links]
+                                                                        next[lIdx] = {
+                                                                            ...next[lIdx],
+                                                                            href: res.href,
+                                                                        }
+                                                                        const nextCards = [...cards]
+                                                                        nextCards[idx] = {
+                                                                            ...nextCards[idx],
+                                                                            links: next,
+                                                                        }
+                                                                        const nextBlock = {
+                                                                            ...block,
+                                                                            cardsData: nextCards,
+                                                                        }
+                                                                        onChange(nextBlock)
+                                                                        if (res.openNow) {
+                                                                            openSubpageForEdit(
+                                                                                res.href,
+                                                                                nextBlock,
+                                                                            )
+                                                                        }
+                                                                    },
+                                                                })
+                                                            }
+                                                            className="cursor-pointer rounded bg-emerald-600/25 px-2 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-600 hover:text-white"
+                                                        >
+                                                            Сторінка
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    </div>
+                )
+            }
+
             case 'linkList': {
                 const links = arr<{ label: string; href: string }>('links')
                 return (

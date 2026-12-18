@@ -15,6 +15,7 @@ import { Heading } from '../blocks/Heading'
 import { Hero } from '../blocks/Hero'
 import { ImageBlock } from '../blocks/ImageBlock'
 import { InfoBanner } from '../blocks/InfoBanner'
+import { InfoCards } from '../blocks/InfoCards'
 import { LinkList } from '../blocks/LinkList'
 import { LinkListRef } from '../blocks/LinkListRef'
 import { MediaTextList } from '../blocks/MediaTextList'
@@ -171,6 +172,7 @@ export const Articles: CollectionConfig = {
                 AccordionFAQ,
                 MediaTextList,
                 DataTable,
+                InfoCards,
                 ButtonGroup,
                 Heading,
                 Paragraph,

@@ -6,6 +6,7 @@ import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
 import MobileMenuDrawer from "@/components/layout/MobileMenuDrawer";
 import { AdminBar } from "@/components/cms/AdminBar";
+import { GlobalScrollReveal } from "@/components/common/GlobalScrollReveal";
 import { MobileMenuProvider } from "@/hooks/useMobileMenu";
 import { ThemeProvider } from "next-themes";
 import {
@@ -63,6 +64,7 @@ export default async function RootLayout({
                 </main>
                 <Suspense fallback={null}>
                   <AdminBar />
+                  <GlobalScrollReveal />
                 </Suspense>
               </div>
             </MobileMenuProvider>
