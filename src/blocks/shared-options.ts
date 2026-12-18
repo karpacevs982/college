@@ -114,7 +114,7 @@ export const ICON_OPTIONS = [
     { label: 'Повідомлення — MessageSquare', value: 'MessageSquare' },
     { label: 'Питання — HelpCircle', value: 'HelpCircle' },
     { label: 'Іскри — Sparkles', value: 'Sparkles' },
-]
+].sort((a, b) => a.label.localeCompare(b.label, 'uk'))
 
 export const SECTION_BG_OPTIONS = [
     { label: 'Стандартний (білий / темний)', value: 'default' },
