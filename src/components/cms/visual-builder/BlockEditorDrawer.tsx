@@ -1777,6 +1777,20 @@ export function BlockEditorDrawer({
                                 <BgSelect value={str('background') || 'transparent'} onChange={(v) => set({ background: v })} />
                             </Field>
                         </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field label="Іконка заголовка">
+                                <IconSelect
+                                    value={str('sectionIcon')}
+                                    onChange={(v) => set({ sectionIcon: v })}
+                                />
+                            </Field>
+                            <Field label="Колір іконки заголовка">
+                                <ColorSelect
+                                    value={str('sectionColor') || 'blue'}
+                                    onChange={(v) => set({ sectionColor: v })}
+                                />
+                            </Field>
+                        </div>
 
                         <div className="space-y-3 border-t border-slate-800 pt-4">
                             <div className="flex items-center justify-between">
