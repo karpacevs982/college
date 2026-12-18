@@ -2681,7 +2681,7 @@ export function BlocksRenderer({
 
                 return (
                     <section key={`prose-${gIdx}`} className="py-10 md:py-14">
-                        <div className="container mx-auto max-w-4xl space-y-6 px-4">
+                        <div className="container mx-auto max-w-6xl space-y-6 px-4">
                             {group.items.map(({ block, index }) =>
                                 renderSingleBlock(block, `${block.blockType}-${index}`, {
                                     linkLists,
