@@ -623,11 +623,11 @@ export function SidebarDirectoryBlock({
 
     if (isBand) {
         return (
-            <section className={`${bgCls} overflow-x-hidden py-10 sm:py-16 md:py-24`}>
-                <div className="container mx-auto px-4">{inner}</div>
+            <section className={`${bgCls} overflow-x-hidden px-0 py-10 sm:py-12 md:py-16`}>
+                <div className="container mx-auto px-4 sm:px-6 lg:px-8">{inner}</div>
             </section>
         )
     }
 
-    return <section className="my-10 overflow-x-hidden">{inner}</section>
+    return <section className="my-6 overflow-x-hidden p-0 md:my-8">{inner}</section>
 }

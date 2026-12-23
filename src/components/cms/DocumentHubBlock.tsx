@@ -41,8 +41,8 @@ export function DocumentHubBlock({
     )
 
     return (
-        <section className="min-h-[80vh] bg-gray-50 dark:bg-blue-900/10">
-            <div className="mx-auto max-w-6xl space-y-6 px-4 pt-5 pb-16 sm:px-6">
+        <section className="min-h-[80vh] bg-gray-50 px-0 py-8 md:py-12 dark:bg-blue-900/10">
+            <div className="container mx-auto space-y-6 px-4 sm:px-6 lg:px-8">
                 {backHref && (
                     <div>
                         <Link

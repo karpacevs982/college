@@ -15,7 +15,7 @@ const Header = ({ links = fallbackLinks }: { links?: NavLink[] }) => {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md supports-backdrop-filter:bg-background/65">
-      <div className="container mx-auto flex h-[72px] items-center justify-between gap-4 px-4">
+      <div className="container mx-auto flex h-[72px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="group flex min-w-0 items-center gap-3">
           <Image
             alt="logo"

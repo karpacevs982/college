@@ -168,11 +168,11 @@ export function ExpandableCardsBlock({
 
     if (isBand) {
         return (
-            <section className={`${bgCls} py-16 md:py-24`}>
-                <div className="container mx-auto px-4">{inner}</div>
+            <section className={`${bgCls} px-0 py-12 md:py-16`}>
+                <div className="container mx-auto px-4 sm:px-6 lg:px-8">{inner}</div>
             </section>
         )
     }
 
-    return <section className="my-10">{inner}</section>
+    return <section className="my-6 p-0 md:my-8">{inner}</section>
 }

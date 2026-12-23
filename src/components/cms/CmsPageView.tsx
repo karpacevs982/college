@@ -79,8 +79,8 @@ export function CmsPageView({
             {isPreview && <LivePreviewListener />}
 
             {!leadsWithHero && (
-                <section className={firstIsFullWidth ? 'pt-8 pb-4' : 'pt-8 pb-2'}>
-                    <div className="container mx-auto space-y-6 px-4 sm:px-6">
+                <section className={firstIsFullWidth ? 'px-0 pt-8 pb-4 md:pt-10 md:pb-6' : 'px-0 pt-8 pb-2 md:pt-10 md:pb-4'}>
+                    <div className="container mx-auto space-y-5 px-4 sm:px-6 lg:px-8">
                         <nav className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
                             <Link href="/" className="inline-flex items-center hover:text-foreground">
                                 <Home className="h-4 w-4" />
@@ -135,8 +135,8 @@ export function CmsPageView({
                     mode="page"
                 />
             ) : (
-                <section className="py-12">
-                    <div className="container mx-auto px-4 sm:px-6">
+                <section className="px-0 py-12">
+                    <div className="container mx-auto px-4 sm:px-6 lg:px-8">
                         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                             Сторінка створена — натисніть «Редагувати на сторінці», щоб додати блоки.
                         </p>

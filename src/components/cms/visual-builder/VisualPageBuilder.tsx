@@ -649,7 +649,7 @@ export function VisualPageBuilder({ page }: { page: PageData }) {
                                 {fullWidth ? (
                                     rendered
                                 ) : (
-                                    <div className="container mx-auto px-4 py-4 sm:px-6">{rendered}</div>
+                                    <div className="container mx-auto px-4 py-4 sm:px-6 lg:px-8">{rendered}</div>
                                 )}
                             </div>
 
@@ -659,7 +659,7 @@ export function VisualPageBuilder({ page }: { page: PageData }) {
                 })}
 
                 {/* Велика помітна кнопка "+" внизу сторінки */}
-                <div className="container mx-auto my-8 px-4 sm:px-6">
+                <div className="container mx-auto my-8 px-4 sm:px-6 lg:px-8">
                     <button
                         type="button"
                         onClick={() => setInsertAtIdx(blocks.length)}

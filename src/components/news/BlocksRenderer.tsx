@@ -883,7 +883,7 @@ function StatsCounterBlock(props: Extract<Block, { blockType: 'statsCounter' }>)
 
     if (variant === 'cards') {
         return (
-            <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
+            <section className={`${sectionBgClass(background)} px-0 py-12 md:py-16`}>
                 <div className="container mx-auto max-w-[1000px] space-y-8 px-4">
                     {title && (
                         <div className="flex items-center gap-3">
@@ -1048,8 +1048,8 @@ function FeatureSplitBlock(props: Extract<Block, { blockType: 'featureSplit' }>)
         )
 
     return (
-        <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
-            <div className="container mx-auto px-4">
+        <section className={`${sectionBgClass(background)} px-0 py-12 md:py-16`}>
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
                 <div className={`grid items-center gap-12 ${mediaCol ? 'lg:grid-cols-2' : 'max-w-3xl mx-auto'}`}>
                     {imagePosition === 'left' && mediaCol}
                     {textCol}
@@ -1222,8 +1222,8 @@ function TestimonialsBlock(props: Extract<Block, { blockType: 'testimonials' }>)
     const BadgeIcon = getLucideIcon(badgeIcon, Users)
 
     return (
-        <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
-            <div className="container mx-auto space-y-12 px-4">
+        <section className={`${sectionBgClass(background)} px-0 py-12 md:py-16`}>
+            <div className="container mx-auto space-y-10 px-4 sm:px-6 lg:px-8">
                 <div className="flex flex-col items-center space-y-4 text-center">
                     {badgeText && (
                         <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-blue-700 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300">
@@ -1336,8 +1336,8 @@ function ContactsSectionBlock(props: Extract<Block, { blockType: 'contactsSectio
     const SectionIcon = getLucideIcon(sectionIcon, Phone)
 
     return (
-        <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
-            <div className="container mx-auto space-y-12 px-4">
+        <section className={`${sectionBgClass(background)} px-0 py-12 md:py-16`}>
+            <div className="container mx-auto space-y-10 px-4 sm:px-6 lg:px-8">
                 {(title || description) && (
                     <div className="flex flex-col items-center space-y-4 text-center">
                         {SectionIcon && (
@@ -1436,8 +1436,8 @@ function DynamicShowcaseBlock({
     const ctaHref = block.ctaHref ?? '/news'
 
     return (
-        <section className={`${sectionBgClass(block.background ?? 'muted')} py-16 md:py-24`}>
-            <div className="container mx-auto space-y-8 px-4">
+        <section className={`${sectionBgClass(block.background ?? 'muted')} px-0 py-12 md:py-16`}>
+            <div className="container mx-auto space-y-8 px-4 sm:px-6 lg:px-8">
                 <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
                     <div className="space-y-2">
                         {badgeText && (
@@ -1680,13 +1680,13 @@ function AccordionFAQBlock(
 
     if (isBand) {
         return (
-            <section className={`${sectionBgClass(background)} py-12 md:py-20`}>
+            <section className={`${sectionBgClass(background)} px-0 py-12 md:py-16`}>
                 <div className="container mx-auto max-w-[960px] px-4">{inner}</div>
             </section>
         )
     }
 
-    return <section className="my-10">{inner}</section>
+    return <section className="my-6 p-0 md:my-8">{inner}</section>
 }
 
 function MediaTextListBlock({
@@ -1791,13 +1791,13 @@ function MediaTextListBlock({
 
     if (isBand) {
         return (
-            <section className={`${sectionBgClass(background)} py-12 md:py-16`}>
+            <section className={`${sectionBgClass(background)} px-0 py-12 md:py-16`}>
                 <div className="container mx-auto max-w-5xl px-4 sm:px-6">{inner}</div>
             </section>
         )
     }
 
-    return <section className="my-8">{inner}</section>
+    return <section className="my-6 p-0 md:my-8">{inner}</section>
 }
 
 const GRID_COLS: Record<string, string> = {
@@ -2163,13 +2163,13 @@ function CardGridBlock({
 
     if (isBand) {
         return (
-            <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
-                <div className="container mx-auto px-4 sm:px-6">{content}</div>
+            <section className={`${sectionBgClass(background)} px-0 py-12 md:py-16`}>
+                <div className="container mx-auto px-4 sm:px-6 lg:px-8">{content}</div>
             </section>
         )
     }
 
-    return <section className="my-10">{content}</section>
+    return <section className="my-6 p-0 md:my-8">{content}</section>
 }
 
 function normalizeColWidth(raw?: string): string | undefined {
@@ -2295,13 +2295,13 @@ function DataTableBlock({
 
     if (isBand) {
         return (
-            <section className={`${sectionBgClass(background)} py-12 md:py-16`}>
+            <section className={`${sectionBgClass(background)} px-0 py-12 md:py-16`}>
                 <div className="container mx-auto max-w-[1040px] px-4">{inner}</div>
             </section>
         )
     }
 
-    return <section className="my-10">{inner}</section>
+    return <section className="my-6 p-0 md:my-8">{inner}</section>
 }
 
 function ButtonGroupBlock({
@@ -2644,13 +2644,13 @@ function InfoCardsBlock({
 
     if (isBand) {
         return (
-            <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
-                <div className="container mx-auto px-4 sm:px-6">{inner}</div>
+            <section className={`${sectionBgClass(background)} px-0 py-12 md:py-16`}>
+                <div className="container mx-auto px-4 sm:px-6 lg:px-8">{inner}</div>
             </section>
         )
     }
 
-    return <section className="my-10">{inner}</section>
+    return <section className="my-6 p-0 md:my-8">{inner}</section>
 }
 
 const BANNER_STYLES: Record<string, { wrap: string; icon: LucideIcon; iconColor: string }> = {
@@ -2727,7 +2727,7 @@ function LinkListRefBlock({
 }) {
     if (!list || list.items.length === 0) return null
     return (
-        <section className="my-10">
+        <section className="my-6 p-0 md:my-8">
             {showTitle && <h2 className="mb-6 text-3xl font-bold tracking-tight">{list.title}</h2>}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {list.items.map((item, i) => (
@@ -3002,8 +3002,8 @@ export function BlocksRenderer({
                 }
 
                 return (
-                    <section key={`prose-${gIdx}`} className="py-10 md:py-14">
-                        <div className="container mx-auto space-y-6 px-4 sm:px-6">
+                    <section key={`prose-${gIdx}`} className="px-0 py-8 md:py-12">
+                        <div className="container mx-auto space-y-6 px-4 sm:px-6 lg:px-8">
                             {group.items.map(({ block, index }) =>
                                 renderSingleBlock(block, `${block.blockType}-${index}`, {
                                     linkLists,

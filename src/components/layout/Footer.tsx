@@ -20,7 +20,7 @@ const Footer = ({ data = DEFAULT_FOOTER, headerLinks }: FooterProps) => {
 
   return (
     <footer className="border-t border-border/70 bg-muted/40">
-      <div className="container mx-auto px-4 py-12">
+      <div className="container mx-auto px-4 py-12 sm:px-6 md:py-14 lg:px-8">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
           <Socials
             brandName={data.brandName}
