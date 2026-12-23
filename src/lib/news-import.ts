@@ -616,6 +616,26 @@ function wrapTextLines(text: string, maxChars: number, maxLines: number): string
     return lines
 }
 
+async function pickLargestImageBuffer(images: Buffer[]): Promise<Buffer | null> {
+    if (images.length === 0) return null
+    if (images.length === 1) return images[0]
+    let best: Buffer = images[0]
+    let bestArea = 0
+    for (const buf of images) {
+        try {
+            const meta = await sharp(buf).metadata()
+            const area = (meta.width ?? 0) * (meta.height ?? 0)
+            if (area > bestArea) {
+                bestArea = area
+                best = buf
+            }
+        } catch {
+            // Skip unreadable image
+        }
+    }
+    return best
+}
+
 async function renderSlideToPng(opts: {
     slideIndex: number
     totalSlides: number
@@ -625,11 +645,12 @@ async function renderSlideToPng(opts: {
 }): Promise<Buffer> {
     const W = 1280
     const H = 720
-    const hasImg = opts.embeddedImages.length > 0
+    const primaryImage = await pickLargestImageBuffer(opts.embeddedImages)
+    const hasImg = primaryImage !== null
     const onlyImage = hasImg && opts.bullets.length === 0 && opts.title.startsWith('Слайд ')
 
-    if (onlyImage) {
-        return sharp(opts.embeddedImages[0])
+    if (onlyImage && primaryImage) {
+        return sharp(primaryImage)
             .resize(W, H, { fit: 'contain', background: { r: 15, g: 23, b: 42, alpha: 1 } })
             .png()
             .toBuffer()
@@ -682,9 +703,9 @@ async function renderSlideToPng(opts: {
 
     let canvas = sharp(Buffer.from(svg))
 
-    if (hasImg) {
+    if (primaryImage) {
         try {
-            const resized = await sharp(opts.embeddedImages[0])
+            const resized = await sharp(primaryImage)
                 .resize(460, 460, { fit: 'inside', withoutEnlargement: true })
                 .png()
                 .toBuffer()
@@ -700,6 +721,512 @@ async function renderSlideToPng(opts: {
     }
 
     return canvas.png().toBuffer()
+}
+
+type EmuTransform = {
+    x: number
+    y: number
+    cx: number
+    cy: number
+    chX: number
+    chY: number
+    chCx: number
+    chCy: number
+}
+
+function mapEmuRect(
+    rect: { x: number; y: number; cx: number; cy: number },
+    parentStack: EmuTransform[],
+): { x: number; y: number; cx: number; cy: number } {
+    let { x, y, cx, cy } = rect
+    for (let i = parentStack.length - 1; i >= 0; i--) {
+        const g = parentStack[i]
+        if (g.chCx > 0 && g.chCy > 0) {
+            const sx = g.cx / g.chCx
+            const sy = g.cy / g.chCy
+            x = g.x + (x - g.chX) * sx
+            y = g.y + (y - g.chY) * sy
+            cx *= sx
+            cy *= sy
+        } else {
+            x += g.x
+            y += g.y
+        }
+    }
+    return { x, y, cx, cy }
+}
+
+function parseHexColorWithAlpha(
+    container: cheerio.Cheerio<any>,
+    $: cheerio.CheerioAPI,
+): { hex: string; alpha: number } | null {
+    const srgb = container.find('a\\:srgbClr, srgbClr').first()
+    if (!srgb.length) return null
+    const val = (srgb.attr('val') || '').replace(/^#/, '').trim()
+    if (!/^[0-9a-fA-F]{6}$/.test(val)) return null
+    const alphaNode = srgb.find('a\\:alpha, alpha').first()
+    const rawAlpha = alphaNode.length ? Number(alphaNode.attr('val')) : 100000
+    const alpha = Number.isFinite(rawAlpha) ? Math.max(0, Math.min(1, rawAlpha / 100000)) : 1
+    return { hex: `#${val}`, alpha }
+}
+
+async function clipAndCompositeLayer(
+    buf: Buffer,
+    left: number,
+    top: number,
+    targetW: number,
+    targetH: number,
+    canvasW: number,
+    canvasH: number,
+): Promise<sharp.OverlayOptions | null> {
+    const rw = Math.max(1, Math.round(targetW))
+    const rh = Math.max(1, Math.round(targetH))
+    const rl = Math.round(left)
+    const rt = Math.round(top)
+
+    const visLeft = Math.max(0, rl)
+    const visTop = Math.max(0, rt)
+    const visRight = Math.min(canvasW, rl + rw)
+    const visBottom = Math.min(canvasH, rt + rh)
+    const visW = visRight - visLeft
+    const visH = visBottom - visTop
+    if (visW <= 0 || visH <= 0) return null
+
+    let layerBuf = await sharp(buf).resize(rw, rh, { fit: 'fill' }).png().toBuffer()
+
+    if (visW < rw || visH < rh) {
+        const cropLeft = visLeft - rl
+        const cropTop = visTop - rt
+        layerBuf = await sharp(layerBuf)
+            .extract({
+                left: Math.max(0, cropLeft),
+                top: Math.max(0, cropTop),
+                width: visW,
+                height: visH,
+            })
+            .png()
+            .toBuffer()
+    }
+
+    return { input: layerBuf, left: visLeft, top: visTop }
+}
+
+async function renderVisualSlideFromXml(opts: {
+    zip: JSZip
+    slidePath: string
+    $: cheerio.CheerioAPI
+    slideCx: number
+    slideCy: number
+    paragraphs: string[]
+}): Promise<Buffer | null> {
+    const { zip, slidePath, $, slideCx, slideCy, paragraphs } = opts
+    const W = 1920
+    const H = Math.max(720, Math.min(2160, Math.round((1920 * slideCy) / slideCx)))
+    const scaleX = W / slideCx
+    const scaleY = H / slideCy
+
+    const slideFileName = path.posix.basename(slidePath)
+    const relsPath = `ppt/slides/_rels/${slideFileName}.rels`
+    const relsMap = new Map<string, string>()
+    const relsFile = zip.files[relsPath]
+    if (relsFile) {
+        const relsXml = await relsFile.async('string')
+        const $r = cheerio.load(relsXml, { xmlMode: true })
+        $r('Relationship').each((_, rel) => {
+            const id = $r(rel).attr('Id') || ''
+            const type = $r(rel).attr('Type') || ''
+            const target = $r(rel).attr('Target') || ''
+            if (id && type.includes('/image') && target) {
+                relsMap.set(id, target)
+            }
+        })
+    }
+
+    const loadRelImage = async (rId: string): Promise<Buffer | null> => {
+        const target = relsMap.get(rId)
+        if (!target) return null
+        const normalized = path.posix.normalize(path.posix.join('ppt/slides', target))
+        const entry = zip.files[normalized]
+        if (!entry) return null
+        const ext = path.posix.extname(normalized).toLowerCase()
+        if (!['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext)) return null
+        return entry.async('nodebuffer')
+    }
+
+    const overlays: sharp.OverlayOptions[] = []
+    let bgHex = '#ffffff'
+    let picCount = 0
+    let maxCoveredRatio = 0
+
+    // 1. Slide background (solid color or image)
+    const bgNode = $('p\\:cSld > p\\:bg, cSld > bg').first()
+    if (bgNode.length) {
+        const bgBlip = bgNode.find('a\\:blipFill a\\:blip, blipFill blip').first()
+        const bgRid = bgBlip.attr('r:embed') || bgBlip.attr('embed') || ''
+        if (bgRid) {
+            const bgBuf = await loadRelImage(bgRid)
+            if (bgBuf) {
+                const layer = await clipAndCompositeLayer(bgBuf, 0, 0, W, H, W, H)
+                if (layer) {
+                    overlays.push(layer)
+                    picCount += 1
+                    maxCoveredRatio = 1
+                }
+            }
+        } else {
+            const solidFill = bgNode.find('a\\:solidFill, solidFill').first()
+            const parsedBg = parseHexColorWithAlpha(solidFill, $)
+            if (parsedBg) bgHex = parsedBg.hex
+        }
+    }
+
+    // 2. Walk shape tree in true z-order
+    const walkContainer = async (
+        container: cheerio.Cheerio<any>,
+        parentStack: EmuTransform[],
+    ): Promise<void> => {
+        const children = container.children().toArray()
+        for (const node of children) {
+            const rawName = (node as { name?: string }).name || ''
+            const localName = rawName.includes(':') ? rawName.split(':')[1] : rawName
+            const el = $(node)
+
+            if (localName === 'grpSp') {
+                const xfrm = el.children('p\\:grpSpPr, grpSpPr').find('a\\:xfrm, xfrm').first()
+                const off = xfrm.children('a\\:off, off').first()
+                const ext = xfrm.children('a\\:ext, ext').first()
+                const chOff = xfrm.children('a\\:chOff, chOff').first()
+                const chExt = xfrm.children('a\\:chExt, chExt').first()
+                const gx: EmuTransform = {
+                    x: Number(off.attr('x')) || 0,
+                    y: Number(off.attr('y')) || 0,
+                    cx: Number(ext.attr('cx')) || 0,
+                    cy: Number(ext.attr('cy')) || 0,
+                    chX: Number(chOff.attr('x')) || 0,
+                    chY: Number(chOff.attr('y')) || 0,
+                    chCx: Number(chExt.attr('cx')) || 0,
+                    chCy: Number(chExt.attr('cy')) || 0,
+                }
+                await walkContainer(el, [...parentStack, gx])
+                continue
+            }
+
+            if (localName === 'pic') {
+                const blipFill = el.children('p\\:blipFill, blipFill').first()
+                const blip = blipFill.find('a\\:blip, blip').first()
+                const rId = blip.attr('r:embed') || blip.attr('embed') || ''
+                if (!rId) continue
+
+                const xfrm = el.children('p\\:spPr, spPr').children('a\\:xfrm, xfrm').first()
+                const off = xfrm.children('a\\:off, off').first()
+                const ext = xfrm.children('a\\:ext, ext').first()
+                const rawCx = Number(ext.attr('cx')) || 0
+                const rawCy = Number(ext.attr('cy')) || 0
+                if (rawCx <= 0 || rawCy <= 0) continue
+
+                const mapped = mapEmuRect(
+                    {
+                        x: Number(off.attr('x')) || 0,
+                        y: Number(off.attr('y')) || 0,
+                        cx: rawCx,
+                        cy: rawCy,
+                    },
+                    parentStack,
+                )
+
+                const imgBuf = await loadRelImage(rId)
+                if (!imgBuf) continue
+
+                let processed = imgBuf
+                try {
+                    const srcRect = blipFill.children('a\\:srcRect, srcRect').first()
+                    const cropLFrac = (Number(srcRect.attr('l')) || 0) / 100000
+                    const cropTFrac = (Number(srcRect.attr('t')) || 0) / 100000
+                    const cropRFrac = (Number(srcRect.attr('r')) || 0) / 100000
+                    const cropBFrac = (Number(srcRect.attr('b')) || 0) / 100000
+
+                    if (cropLFrac > 0 || cropTFrac > 0 || cropRFrac > 0 || cropBFrac > 0) {
+                        const meta = await sharp(processed).metadata()
+                        const iw = meta.width ?? 0
+                        const ih = meta.height ?? 0
+                        if (iw > 1 && ih > 1) {
+                            const cLeft = Math.max(0, Math.min(iw - 1, Math.round(iw * cropLFrac)))
+                            const cTop = Math.max(0, Math.min(ih - 1, Math.round(ih * cropTFrac)))
+                            const cW = Math.max(
+                                1,
+                                Math.min(iw - cLeft, Math.round(iw * (1 - cropLFrac - cropRFrac))),
+                            )
+                            const cH = Math.max(
+                                1,
+                                Math.min(ih - cTop, Math.round(ih * (1 - cropTFrac - cropBFrac))),
+                            )
+                            if (cW > 0 && cH > 0) {
+                                processed = await sharp(processed)
+                                    .extract({ left: cLeft, top: cTop, width: cW, height: cH })
+                                    .toBuffer()
+                            }
+                        }
+                    }
+
+                    const flipH = xfrm.attr('flipH') === '1' || xfrm.attr('flipH') === 'true'
+                    const flipV = xfrm.attr('flipV') === '1' || xfrm.attr('flipV') === 'true'
+                    const rotRaw = Number(xfrm.attr('rot')) || 0
+                    const rotDeg = rotRaw !== 0 ? rotRaw / 60000 : 0
+
+                    if (flipH || flipV || Math.abs(rotDeg) > 0.1) {
+                        let pipe = sharp(processed)
+                        if (flipH) pipe = pipe.flop()
+                        if (flipV) pipe = pipe.flip()
+                        if (Math.abs(rotDeg) > 0.1) {
+                            pipe = pipe.rotate(rotDeg, {
+                                background: { r: 0, g: 0, b: 0, alpha: 0 },
+                            })
+                        }
+                        processed = await pipe.png().toBuffer()
+                    }
+
+                    const layer = await clipAndCompositeLayer(
+                        processed,
+                        mapped.x * scaleX,
+                        mapped.y * scaleY,
+                        mapped.cx * scaleX,
+                        mapped.cy * scaleY,
+                        W,
+                        H,
+                    )
+                    if (layer) {
+                        overlays.push(layer)
+                        picCount += 1
+                        const ratio = (mapped.cx * mapped.cy) / (slideCx * slideCy)
+                        if (ratio > maxCoveredRatio) maxCoveredRatio = ratio
+                    }
+                } catch {
+                    // Skip broken image layer without failing the whole slide
+                }
+                continue
+            }
+
+            if (localName === 'sp') {
+                const spPr = el.children('p\\:spPr, spPr').first()
+                const xfrm = spPr.children('a\\:xfrm, xfrm').first()
+                const off = xfrm.children('a\\:off, off').first()
+                const ext = xfrm.children('a\\:ext, ext').first()
+                const rawCx = Number(ext.attr('cx')) || 0
+                const rawCy = Number(ext.attr('cy')) || 0
+                if (rawCx <= 0 || rawCy <= 0) continue
+
+                const solidFill = spPr.children('a\\:solidFill, solidFill').first()
+                const fill = solidFill.length ? parseHexColorWithAlpha(solidFill, $) : null
+
+                const prstGeom = spPr.children('a\\:prstGeom, prstGeom').attr('prst') || 'rect'
+                const txBody = el.children('p\\:txBody, txBody').first()
+                const textLines: string[] = []
+                const textStyle: {
+                    fontSizePx: number
+                    fontColor: string
+                    fontWeight: string
+                    align: 'left' | 'center' | 'right'
+                } = {
+                    fontSizePx: 28,
+                    fontColor: '#0f172a',
+                    fontWeight: '400',
+                    align: 'left',
+                }
+
+                if (txBody.length) {
+                    txBody.find('a\\:p, p').each((_, pEl) => {
+                        const p = $(pEl)
+                        const algn = p.children('a\\:pPr, pPr').attr('algn')
+                        if (algn === 'ctr') textStyle.align = 'center'
+                        else if (algn === 'r') textStyle.align = 'right'
+                        const runs: string[] = []
+                        p.find('a\\:r, r').each((__, rEl) => {
+                            const r = $(rEl)
+                            const t = r.find('a\\:t, t').text()
+                            if (t) {
+                                runs.push(t)
+                                if (textLines.length === 0 && runs.length === 1) {
+                                    const rPr = r.children('a\\:rPr, rPr').first()
+                                    const sz = Number(rPr.attr('sz'))
+                                    if (Number.isFinite(sz) && sz > 0) {
+                                        // hundredths of a point -> px at 96dpi, scaled to 1920px canvas
+                                        textStyle.fontSizePx = Math.max(
+                                            14,
+                                            Math.min(120, Math.round((sz / 100) * (96 / 72) * (W / 1280))),
+                                        )
+                                    }
+                                    if (rPr.attr('b') === '1' || rPr.attr('b') === 'true') {
+                                        textStyle.fontWeight = '700'
+                                    }
+                                    const rFill = rPr.children('a\\:solidFill, solidFill').first()
+                                    const rColor = rFill.length
+                                        ? parseHexColorWithAlpha(rFill, $)
+                                        : null
+                                    if (rColor) textStyle.fontColor = rColor.hex
+                                }
+                            }
+                        })
+                        const line = runs.join('').trim()
+                        if (line) textLines.push(line)
+                    })
+                }
+
+                if (!fill && textLines.length === 0) continue
+
+                const mapped = mapEmuRect(
+                    {
+                        x: Number(off.attr('x')) || 0,
+                        y: Number(off.attr('y')) || 0,
+                        cx: rawCx,
+                        cy: rawCy,
+                    },
+                    parentStack,
+                )
+
+                const sw = Math.max(1, Math.round(mapped.cx * scaleX))
+                const sh = Math.max(1, Math.round(mapped.cy * scaleY))
+                if (sw <= 0 || sh <= 0) continue
+
+                const rx =
+                    prstGeom === 'roundRect'
+                        ? Math.min(24, Math.round(Math.min(sw, sh) * 0.16))
+                        : prstGeom === 'ellipse'
+                          ? Math.round(Math.min(sw, sh) / 2)
+                          : 0
+
+                const fillSvg = fill
+                    ? prstGeom === 'ellipse'
+                        ? `<ellipse cx="${sw / 2}" cy="${sh / 2}" rx="${sw / 2}" ry="${sh / 2}" fill="${fill.hex}" fill-opacity="${fill.alpha}"/>`
+                        : `<rect x="0" y="0" width="${sw}" height="${sh}" rx="${rx}" ry="${rx}" fill="${fill.hex}" fill-opacity="${fill.alpha}"/>`
+                    : ''
+
+                const lineHeight = Math.round(textStyle.fontSizePx * 1.25)
+                const totalTextH = textLines.length * lineHeight
+                const startY = Math.max(
+                    textStyle.fontSizePx,
+                    Math.round((sh - totalTextH) / 2 + textStyle.fontSizePx * 0.85),
+                )
+                const anchor =
+                    textStyle.align === 'center'
+                        ? 'middle'
+                        : textStyle.align === 'right'
+                          ? 'end'
+                          : 'start'
+                const txX =
+                    textStyle.align === 'center'
+                        ? Math.round(sw / 2)
+                        : textStyle.align === 'right'
+                          ? sw - 12
+                          : 12
+
+                const textSvg = textLines
+                    .map(
+                        (line, idx) =>
+                            `<text x="${txX}" y="${startY + idx * lineHeight}" text-anchor="${anchor}" font-family="Arial, DejaVu Sans, Liberation Sans, sans-serif" font-size="${textStyle.fontSizePx}" font-weight="${textStyle.fontWeight}" fill="${textStyle.fontColor}">${escapeXml(line)}</text>`,
+                    )
+                    .join('')
+
+                const svg = `<svg width="${sw}" height="${sh}" viewBox="0 0 ${sw} ${sh}" xmlns="http://www.w3.org/2000/svg">${fillSvg}${textSvg}</svg>`
+                try {
+                    const layer = await clipAndCompositeLayer(
+                        Buffer.from(svg),
+                        mapped.x * scaleX,
+                        mapped.y * scaleY,
+                        sw,
+                        sh,
+                        W,
+                        H,
+                    )
+                    if (layer) overlays.push(layer)
+                } catch {
+                    // Ignore malformed shape layer
+                }
+            }
+        }
+    }
+
+    const spTree = $('p\\:cSld > p\\:spTree, cSld > spTree').first()
+    if (spTree.length) {
+        await walkContainer(spTree, [])
+    }
+
+    const onlySlideNumber =
+        paragraphs.length === 0 ||
+        paragraphs.every((p) => /^\d{1,3}$/.test(p.trim()) || p.trim().length <= 2)
+
+    const shouldUseVisual =
+        picCount > 0 && (maxCoveredRatio >= 0.35 || picCount >= 2 || onlySlideNumber)
+
+    if (!shouldUseVisual) return null
+
+    const baseBg = await sharp({
+        create: {
+            width: W,
+            height: H,
+            channels: 4,
+            background: bgHex,
+        },
+    })
+        .png()
+        .toBuffer()
+
+    return sharp(baseBg).composite(overlays).png().toBuffer()
+}
+
+async function renderPptxViaLibreOffice(buffer: Buffer): Promise<Buffer[] | null> {
+    const tmpDir = path.join(os.tmpdir(), `krfk-pptx-lo-${crypto.randomUUID()}`)
+    const inputPath = path.join(tmpDir, 'input.pptx')
+    const pdfPath = path.join(tmpDir, 'input.pdf')
+    const slidesDir = path.join(tmpDir, 'slides')
+
+    try {
+        await fs.mkdir(slidesDir, { recursive: true })
+        await fs.writeFile(inputPath, buffer)
+
+        await execFileAsync(
+            'soffice',
+            [
+                '--headless',
+                '--nologo',
+                '--nofirststartwizard',
+                '--convert-to',
+                'pdf',
+                '--outdir',
+                tmpDir,
+                inputPath,
+            ],
+            { timeout: 120000 },
+        )
+
+        await execFileAsync(
+            'pdftoppm',
+            ['-png', '-r', '150', pdfPath, path.join(slidesDir, 'slide')],
+            { timeout: 120000 },
+        )
+
+        const entries = await fs.readdir(slidesDir)
+        const pngFiles = entries
+            .filter((name) => /^slide-\d+\.png$/i.test(name))
+            .sort((a, b) => {
+                const numA = Number(a.match(/slide-(\d+)\.png$/i)?.[1] ?? 0)
+                const numB = Number(b.match(/slide-(\d+)\.png$/i)?.[1] ?? 0)
+                return numA - numB
+            })
+            .slice(0, 60)
+
+        if (pngFiles.length === 0) return null
+
+        const out: Buffer[] = []
+        for (const name of pngFiles) {
+            out.push(await fs.readFile(path.join(slidesDir, name)))
+        }
+        return out
+    } catch {
+        console.warn('[news-import] LibreOffice/pdftoppm not available — using XML compositor')
+        return null
+    } finally {
+        await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {})
+    }
 }
 
 async function renderPptxViaPowerPointCom(buffer: Buffer): Promise<Buffer[] | null> {
@@ -788,6 +1315,21 @@ export async function importPptxToSlideImages(
         })
         .slice(0, 60)
 
+    let slideCx = 12192000
+    let slideCy = 6858000
+    const presFile = zip.files['ppt/presentation.xml']
+    if (presFile) {
+        const presXml = await presFile.async('string')
+        const $p = cheerio.load(presXml, { xmlMode: true })
+        const sldSz = $p('p\\:sldSz, sldSz').first()
+        const cx = Number(sldSz.attr('cx'))
+        const cy = Number(sldSz.attr('cy'))
+        if (Number.isFinite(cx) && cx > 0 && Number.isFinite(cy) && cy > 0) {
+            slideCx = cx
+            slideCy = cy
+        }
+    }
+
     let firstSlideTitle = ''
     if (slideFiles[0]) {
         const xml0 = await zip.files[slideFiles[0]].async('string')
@@ -806,13 +1348,16 @@ export async function importPptxToSlideImages(
         })
     }
 
-    const comPngs = await renderPptxViaPowerPointCom(buffer)
-    if (comPngs && comPngs.length > 0) {
+    // Tier 1: PowerPoint COM (Windows) -> Tier 2: LibreOffice + pdftoppm (Linux/macOS/Windows)
+    const renderedPngs =
+        (await renderPptxViaPowerPointCom(buffer)) ?? (await renderPptxViaLibreOffice(buffer))
+
+    if (renderedPngs && renderedPngs.length > 0) {
         const blocks: Array<Extract<ImportedNewsBlock, { blockType: 'image' }>> = []
-        for (let i = 0; i < comPngs.length; i++) {
+        for (let i = 0; i < renderedPngs.length; i++) {
             const idx = i + 1
             const uploaded = await uploadBufferToMedia(payload, {
-                buffer: comPngs[i],
+                buffer: renderedPngs[i],
                 filename: `${baseName}-slide-${String(idx).padStart(2, '0')}.png`,
                 mimeType: 'image/png',
                 alt: `${baseName} — Слайд ${idx}`,
@@ -831,14 +1376,12 @@ export async function importPptxToSlideImages(
         }
     }
 
-    const parsedSlides: Array<{
-        index: number
-        title: string
-        bullets: string[]
-        embeddedImages: Buffer[]
-    }> = []
+    // Tier 3: Per-slide z-order XML compositor for visual slides, fallback SVG for pure text slides
+    const total = slideFiles.length
+    const blocks: Array<Extract<ImportedNewsBlock, { blockType: 'image' }>> = []
 
     for (let i = 0; i < slideFiles.length; i++) {
+        const slideIndex = i + 1
         const slidePath = slideFiles[i]
         const xml = await zip.files[slidePath].async('string')
         const $ = cheerio.load(xml, { xmlMode: true })
@@ -856,66 +1399,66 @@ export async function importPptxToSlideImages(
             if (line) paragraphs.push(line)
         })
 
-        const embeddedImages: Buffer[] = []
-        const slideFileName = path.posix.basename(slidePath)
-        const relsPath = `ppt/slides/_rels/${slideFileName}.rels`
-        const relsFile = zip.files[relsPath]
-        if (relsFile) {
-            const relsXml = await relsFile.async('string')
-            const $r = cheerio.load(relsXml, { xmlMode: true })
-            const targets: string[] = []
-            $r('Relationship').each((_, rel) => {
-                const type = $r(rel).attr('Type') || ''
-                const target = $r(rel).attr('Target') || ''
-                if (type.includes('/image') && target) targets.push(target)
-            })
-            for (const target of targets.slice(0, 2)) {
-                const normalized = path.posix.normalize(path.posix.join('ppt/slides', target))
-                const imgEntry = zip.files[normalized]
-                if (imgEntry) {
-                    const ext = path.posix.extname(normalized).toLowerCase()
-                    if (['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext)) {
-                        embeddedImages.push(await imgEntry.async('nodebuffer'))
+        let pngBuf = await renderVisualSlideFromXml({
+            zip,
+            slidePath,
+            $,
+            slideCx,
+            slideCy,
+            paragraphs,
+        })
+
+        if (!pngBuf) {
+            const embeddedImages: Buffer[] = []
+            const slideFileName = path.posix.basename(slidePath)
+            const relsPath = `ppt/slides/_rels/${slideFileName}.rels`
+            const relsFile = zip.files[relsPath]
+            if (relsFile) {
+                const relsXml = await relsFile.async('string')
+                const $r = cheerio.load(relsXml, { xmlMode: true })
+                const targets: string[] = []
+                $r('Relationship').each((_, rel) => {
+                    const type = $r(rel).attr('Type') || ''
+                    const target = $r(rel).attr('Target') || ''
+                    if (type.includes('/image') && target) targets.push(target)
+                })
+                for (const target of targets) {
+                    const normalized = path.posix.normalize(path.posix.join('ppt/slides', target))
+                    const imgEntry = zip.files[normalized]
+                    if (imgEntry) {
+                        const ext = path.posix.extname(normalized).toLowerCase()
+                        if (['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext)) {
+                            embeddedImages.push(await imgEntry.async('nodebuffer'))
+                        }
                     }
                 }
             }
+
+            pngBuf = await renderSlideToPng({
+                slideIndex,
+                totalSlides: total,
+                title: paragraphs[0] || `Слайд ${slideIndex}`,
+                bullets: paragraphs.length > 1 ? paragraphs.slice(1) : [],
+                embeddedImages,
+            })
         }
 
-        parsedSlides.push({
-            index: i + 1,
-            title: paragraphs[0] || `Слайд ${i + 1}`,
-            bullets: paragraphs.length > 1 ? paragraphs.slice(1) : [],
-            embeddedImages,
-        })
-    }
-
-    const total = parsedSlides.length
-    const blocks: Array<Extract<ImportedNewsBlock, { blockType: 'image' }>> = []
-
-    for (const s of parsedSlides) {
-        const pngBuf = await renderSlideToPng({
-            slideIndex: s.index,
-            totalSlides: total,
-            title: s.title,
-            bullets: s.bullets,
-            embeddedImages: s.embeddedImages,
-        })
         const uploaded = await uploadBufferToMedia(payload, {
             buffer: pngBuf,
-            filename: `${baseName}-slide-${String(s.index).padStart(2, '0')}.png`,
+            filename: `${baseName}-slide-${String(slideIndex).padStart(2, '0')}.png`,
             mimeType: 'image/png',
-            alt: `${baseName} — Слайд ${s.index}`,
+            alt: `${baseName} — Слайд ${slideIndex}`,
         })
         blocks.push({
             blockType: 'image',
             media: uploaded.id,
             previewUrl: uploaded.url,
-            caption: `Слайд ${s.index}`,
+            caption: `Слайд ${slideIndex}`,
         })
     }
 
     return {
-        suggestedTitle: parsedSlides[0]?.title || baseName,
+        suggestedTitle: firstSlideTitle || baseName,
         blocks,
     }
 }
