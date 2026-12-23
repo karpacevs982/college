@@ -13,6 +13,24 @@ export const Navigation: GlobalConfig = {
     },
     fields: [
         {
+            name: 'brandTitle',
+            type: 'text',
+            label: 'Назва в хедері',
+            defaultValue: 'КРФКНУ"КАІ"',
+        },
+        {
+            name: 'brandSubtitle',
+            type: 'text',
+            label: 'Підпис під назвою',
+            defaultValue: 'ВСП КРФК НАУ · з 1951 року',
+        },
+        {
+            name: 'logoUrl',
+            type: 'text',
+            label: 'URL логотипу',
+            defaultValue: '/logo-minimal.png',
+        },
+        {
             name: 'items',
             type: 'array',
             label: 'Пункти меню',

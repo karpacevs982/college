@@ -13,7 +13,7 @@ import {
   NavigationLoadingProvider,
   LoadingBar,
 } from "@/components/common/LoadingBar";
-import { getNavigation } from "@/lib/get-navigation";
+import { getHeaderData } from "@/lib/get-navigation";
 import { getFooter } from "@/lib/get-footer";
 
 const manrope = Manrope({
@@ -42,8 +42,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [navLinks, footerData] = await Promise.all([
-    getNavigation(),
+  const [headerData, footerData] = await Promise.all([
+    getHeaderData(),
     getFooter(),
   ]);
   return (
@@ -56,11 +56,11 @@ export default async function RootLayout({
             {/* <LoadingBar /> */}
             <MobileMenuProvider>
               <div className="flex min-h-screen flex-col">
-                <Header links={navLinks} />
-                <MobileMenuDrawer links={navLinks} />
+                <Header links={headerData.links} brand={headerData.brand} />
+                <MobileMenuDrawer links={headerData.links} />
                 <main className="flex-1">
                   {children}
-                  <Footer data={footerData} headerLinks={navLinks} />
+                  <Footer data={footerData} headerLinks={headerData.links} />
                 </main>
                 <Suspense fallback={null}>
                   <AdminBar />

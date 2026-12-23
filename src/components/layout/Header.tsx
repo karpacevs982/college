@@ -10,27 +10,49 @@ import Image from "next/image"
 
 type NavLink = { label: string; href: string }
 
-const Header = ({ links = fallbackLinks }: { links?: NavLink[] }) => {
+type HeaderBrand = {
+  title: string
+  subtitle: string
+  logoUrl: string
+}
+
+const DEFAULT_BRAND: HeaderBrand = {
+  title: 'КРФКНУ"КАІ"',
+  subtitle: "ВСП КРФК НАУ · з 1951 року",
+  logoUrl: "/logo-minimal.png",
+}
+
+const Header = ({
+  links = fallbackLinks,
+  brand = DEFAULT_BRAND,
+}: {
+  links?: NavLink[]
+  brand?: HeaderBrand
+}) => {
   const { toggleMenu, isMenuOpen } = useMobileMenu()
+  const logoSrc = brand.logoUrl?.trim() || DEFAULT_BRAND.logoUrl
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md supports-backdrop-filter:bg-background/65">
       <div className="container mx-auto flex h-[72px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="group flex min-w-0 items-center gap-3">
           <Image
-            alt="logo"
-            src="/logo-minimal.png"
+            alt={brand.title || "logo"}
+            src={logoSrc}
             width={48}
             height={48}
-            className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11"
+            unoptimized={logoSrc !== "/logo-minimal.png"}
+            className="h-10 w-10 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11"
           />
           <div className="min-w-0">
             <span className="block truncate text-base font-bold tracking-tight sm:text-lg">
-              КРФКНУ&quot;КАІ&quot;
+              {brand.title}
             </span>
-            <span className="hidden truncate text-[11px] font-medium tracking-wider text-muted-foreground uppercase sm:block">
-              ВСП КРФК НАУ · з 1951 року
-            </span>
+            {brand.subtitle && (
+              <span className="hidden truncate text-[11px] font-medium tracking-wider text-muted-foreground uppercase sm:block">
+                {brand.subtitle}
+              </span>
+            )}
           </div>
         </Link>
         <nav className="hidden items-center gap-1 lg:flex xl:gap-2">

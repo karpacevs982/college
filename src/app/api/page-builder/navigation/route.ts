@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
+import { DEFAULT_HEADER_BRAND, type HeaderBrand } from '@/lib/get-navigation'
 import { links as fallbackLinks } from '@/lib/navigation'
 import { pageSlugToHref } from '@/lib/page-slug'
 import { invalidateServerCache } from '@/lib/server-cache'
@@ -21,14 +22,21 @@ type RawNavItem = {
     url?: string | null
 }
 
+type RawNavGlobal = {
+    brandTitle?: string | null
+    brandSubtitle?: string | null
+    logoUrl?: string | null
+    items?: RawNavItem[] | null
+}
+
 export async function GET(req: NextRequest) {
     try {
         const payload = await getPayload({ config })
         const { user } = await payload.auth({ headers: req.headers })
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-        const nav = await payload.findGlobal({ slug: 'navigation', depth: 1 })
-        const rawItems = (nav?.items as RawNavItem[] | undefined) ?? []
+        const nav = (await payload.findGlobal({ slug: 'navigation', depth: 1 })) as RawNavGlobal | null
+        const rawItems = nav?.items ?? []
 
         const items: EditorItem[] =
             rawItems.length > 0
@@ -44,6 +52,18 @@ export async function GET(req: NextRequest) {
                   })
                 : fallbackLinks.map((l) => ({ label: l.label, href: l.href, pageId: null }))
 
+        const brand: HeaderBrand = {
+            title:
+                nav?.brandTitle === undefined || nav?.brandTitle === null
+                    ? DEFAULT_HEADER_BRAND.title
+                    : String(nav.brandTitle),
+            subtitle:
+                nav?.brandSubtitle === undefined || nav?.brandSubtitle === null
+                    ? DEFAULT_HEADER_BRAND.subtitle
+                    : String(nav.brandSubtitle),
+            logoUrl: String(nav?.logoUrl ?? '').trim() || DEFAULT_HEADER_BRAND.logoUrl,
+        }
+
         const pagesRes = await payload.find({
             collection: 'articles',
             limit: 300,
@@ -55,7 +75,7 @@ export async function GET(req: NextRequest) {
             (p) => ({ id: p.id, title: p.title ?? p.slug ?? '', href: pageSlugToHref(p.slug) }),
         )
 
-        return NextResponse.json({ items, pages })
+        return NextResponse.json({ items, pages, brand })
     } catch (err) {
         console.error('[GET /api/page-builder/navigation]', err)
         return NextResponse.json({ error: 'Помилка завантаження меню' }, { status: 500 })
@@ -70,7 +90,10 @@ export async function PUT(req: NextRequest) {
             return NextResponse.json({ error: 'Необхідна авторизація адміністратора' }, { status: 401 })
         }
 
-        const body = (await req.json()) as { items?: EditorItem[] }
+        const body = (await req.json()) as {
+            items?: EditorItem[]
+            brand?: Partial<HeaderBrand>
+        }
         const items = (body.items ?? [])
             .map((it) => ({
                 label: String(it.label ?? '').trim(),
@@ -79,9 +102,25 @@ export async function PUT(req: NextRequest) {
             }))
             .filter((it) => it.label && (it.href || it.pageId))
 
+        const brandTitle =
+            body.brand?.title !== undefined
+                ? String(body.brand.title).trim()
+                : DEFAULT_HEADER_BRAND.title
+        const brandSubtitle =
+            body.brand?.subtitle !== undefined
+                ? String(body.brand.subtitle).trim()
+                : DEFAULT_HEADER_BRAND.subtitle
+        const logoUrl =
+            body.brand?.logoUrl !== undefined
+                ? String(body.brand.logoUrl).trim() || DEFAULT_HEADER_BRAND.logoUrl
+                : DEFAULT_HEADER_BRAND.logoUrl
+
         await payload.updateGlobal({
             slug: 'navigation',
             data: {
+                brandTitle,
+                brandSubtitle,
+                logoUrl,
                 items: items.map((it) =>
                     it.pageId
                         ? { label: it.label, type: 'page' as const, page: it.pageId }

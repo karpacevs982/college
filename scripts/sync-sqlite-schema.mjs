@@ -340,6 +340,9 @@ const alterStatements = [
     `ALTER TABLE _articles_v_blocks_hero ADD COLUMN slide_interval numeric DEFAULT 5`,
     `ALTER TABLE articles_blocks_sidebar_directory_tabs ADD COLUMN href text`,
     `ALTER TABLE _articles_v_blocks_sidebar_directory_tabs ADD COLUMN href text`,
+    `ALTER TABLE navigation ADD COLUMN brand_title text`,
+    `ALTER TABLE navigation ADD COLUMN brand_subtitle text`,
+    `ALTER TABLE navigation ADD COLUMN logo_url text`,
 ]
 
 for (const sql of createStatements) {
