@@ -343,6 +343,8 @@ const alterStatements = [
     `ALTER TABLE navigation ADD COLUMN brand_title text`,
     `ALTER TABLE navigation ADD COLUMN brand_subtitle text`,
     `ALTER TABLE navigation ADD COLUMN logo_url text`,
+    `ALTER TABLE articles_blocks_hero ADD COLUMN buttons_data text`,
+    `ALTER TABLE _articles_v_blocks_hero ADD COLUMN buttons_data text`,
 ]
 
 for (const sql of createStatements) {

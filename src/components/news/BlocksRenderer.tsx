@@ -28,6 +28,7 @@ import { RichText } from '@payloadcms/richtext-lexical/react'
 import { getColorClasses } from '@/lib/cms-colors'
 import { getIconByName } from '@/lib/icon-registry'
 import { groupMergedCards, isCardAccordion, parseCardBullet } from '@/lib/card-grid-merge'
+import { parseHeroButtons, type HeroButtonColor, type HeroButtonSize, type HeroButtonStyle } from '@/lib/hero-buttons'
 import type { LinkList, LinkListItem } from '@/lib/link-lists'
 import type { PageDynamicData } from '@/lib/pages'
 import { AnimatedCounter } from '@/components/animated-counter'
@@ -99,6 +100,7 @@ type Block =
           ctaHref?: string
           secondaryCtaLabel?: string
           secondaryCtaHref?: string
+          buttonsData?: string | null
           badges?: Array<{ text: string }>
           highlights?: Array<{ value: string; label: string }>
       }
@@ -554,6 +556,42 @@ function LinkListBlock({
     )
 }
 
+const HERO_BTN_SIZE_CLS: Record<HeroButtonSize, string> = {
+    sm: 'h-10 rounded-xl px-5 text-sm',
+    md: 'h-11 rounded-xl px-6 text-sm sm:text-base',
+    lg: 'h-12 rounded-xl px-7 text-base',
+}
+
+const HERO_BTN_PRIMARY_COLOR_CLS: Record<HeroButtonColor, string> = {
+    blue: 'bg-blue-600 text-white shadow-lg shadow-blue-600/30 hover:bg-blue-500',
+    emerald: 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-500',
+    amber: 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/30 hover:bg-amber-400',
+    rose: 'bg-rose-600 text-white shadow-lg shadow-rose-600/30 hover:bg-rose-500',
+    purple: 'bg-purple-600 text-white shadow-lg shadow-purple-600/30 hover:bg-purple-500',
+    cyan: 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/30 hover:bg-cyan-400',
+    slate: 'bg-slate-800 text-white shadow-lg shadow-slate-900/30 hover:bg-slate-700',
+}
+
+const HERO_BTN_OUTLINE_LIGHT_CLS: Record<HeroButtonColor, string> = {
+    blue: 'border-2 border-blue-600 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:border-blue-400 dark:hover:bg-blue-950/40',
+    emerald: 'border-2 border-emerald-600 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:border-emerald-400 dark:hover:bg-emerald-950/40',
+    amber: 'border-2 border-amber-500 text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:border-amber-400 dark:hover:bg-amber-950/40',
+    rose: 'border-2 border-rose-600 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:border-rose-400 dark:hover:bg-rose-950/40',
+    purple: 'border-2 border-purple-600 text-purple-600 hover:bg-purple-50 dark:text-purple-400 dark:border-purple-400 dark:hover:bg-purple-950/40',
+    cyan: 'border-2 border-cyan-600 text-cyan-600 hover:bg-cyan-50 dark:text-cyan-400 dark:border-cyan-400 dark:hover:bg-cyan-950/40',
+    slate: 'border-2 border-slate-700 text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:border-slate-400 dark:hover:bg-slate-800',
+}
+
+const HERO_BTN_OUTLINE_DARK_CLS: Record<HeroButtonColor, string> = {
+    blue: 'border-2 border-blue-400/80 bg-blue-500/10 text-white backdrop-blur-sm hover:bg-blue-500/25',
+    emerald: 'border-2 border-emerald-400/80 bg-emerald-500/10 text-white backdrop-blur-sm hover:bg-emerald-500/25',
+    amber: 'border-2 border-amber-400/80 bg-amber-500/10 text-white backdrop-blur-sm hover:bg-amber-500/25',
+    rose: 'border-2 border-rose-400/80 bg-rose-500/10 text-white backdrop-blur-sm hover:bg-rose-500/25',
+    purple: 'border-2 border-purple-400/80 bg-purple-500/10 text-white backdrop-blur-sm hover:bg-purple-500/25',
+    cyan: 'border-2 border-cyan-400/80 bg-cyan-500/10 text-white backdrop-blur-sm hover:bg-cyan-500/25',
+    slate: 'border-2 border-white/60 bg-transparent text-white hover:bg-white/15',
+}
+
 function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: boolean }) {
     const {
         variant,
@@ -566,16 +604,66 @@ function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: 
         externalImageUrl,
         backgroundImages,
         slideInterval,
-        ctaLabel,
-        ctaHref,
-        secondaryCtaLabel,
-        secondaryCtaHref,
         badges,
         highlights,
         fullBleed,
     } = props
 
     const BadgeIcon = getLucideIcon(badgeIcon, Plane)
+    const heroButtons = parseHeroButtons(props).filter((b) => b.label.trim() && b.href.trim())
+
+    const renderHeroButtons = (isLightSurface = false) => {
+        if (heroButtons.length === 0) return null
+        return (
+            <div
+                className={
+                    isLightSurface
+                        ? 'mt-6 flex flex-wrap items-center gap-3'
+                        : 'mt-8 flex w-full max-w-4xl flex-wrap items-center justify-center gap-3 sm:gap-3.5'
+                }
+            >
+                {heroButtons.map((btn, idx) => {
+                    const style: HeroButtonStyle = btn.style ?? 'primary'
+                    const color: HeroButtonColor = btn.color ?? 'blue'
+                    const size: HeroButtonSize = btn.size ?? 'lg'
+                    const sizeCls = HERO_BTN_SIZE_CLS[size] ?? HERO_BTN_SIZE_CLS.lg
+
+                    let variantCls = ''
+                    if (style === 'primary') {
+                        variantCls = HERO_BTN_PRIMARY_COLOR_CLS[color] ?? HERO_BTN_PRIMARY_COLOR_CLS.blue
+                    } else if (style === 'white') {
+                        variantCls = isLightSurface
+                            ? 'border border-border bg-white text-slate-900 shadow-sm hover:bg-slate-50'
+                            : 'bg-white text-slate-900 shadow-lg hover:bg-slate-100'
+                    } else if (style === 'outline') {
+                        variantCls = isLightSurface
+                            ? HERO_BTN_OUTLINE_LIGHT_CLS[color] ?? HERO_BTN_OUTLINE_LIGHT_CLS.blue
+                            : HERO_BTN_OUTLINE_DARK_CLS[color] ?? HERO_BTN_OUTLINE_DARK_CLS.slate
+                    } else {
+                        variantCls = isLightSurface
+                            ? 'border border-border bg-background/80 text-foreground backdrop-blur-sm hover:bg-muted'
+                            : 'border border-white/35 bg-white/10 text-white backdrop-blur-md hover:border-white hover:bg-white hover:text-slate-900'
+                    }
+
+                    const isTrailingArrow = btn.icon === 'ArrowRight'
+                    const LeadingIcon =
+                        btn.icon && !isTrailingArrow ? getLucideIcon(btn.icon) : null
+
+                    return (
+                        <SmartActionLink
+                            key={idx}
+                            href={btn.href}
+                            className={`inline-flex items-center justify-center gap-2 font-semibold transition-all duration-200 hover:-translate-y-0.5 ${sizeCls} ${variantCls}`}
+                        >
+                            {LeadingIcon && <LeadingIcon className="h-4 w-4 shrink-0" />}
+                            <span>{btn.label}</span>
+                            {isTrailingArrow && <ArrowRight className="h-4 w-4 shrink-0" />}
+                        </SmartActionLink>
+                    )
+                })}
+            </div>
+        )
+    }
 
     if (variant === 'minimal') {
         const c = getColorClasses(accentColor)
@@ -591,26 +679,7 @@ function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: 
                     <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
                 )}
                 {subtitle && <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{subtitle}</p>}
-                {(ctaLabel && ctaHref) || (secondaryCtaLabel && secondaryCtaHref) ? (
-                    <div className="mt-5 flex flex-wrap gap-3">
-                        {ctaLabel && ctaHref && (
-                            <SmartActionLink
-                                href={ctaHref}
-                                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white transition hover:bg-blue-700"
-                            >
-                                {ctaLabel}
-                            </SmartActionLink>
-                        )}
-                        {secondaryCtaLabel && secondaryCtaHref && (
-                            <SmartActionLink
-                                href={secondaryCtaHref}
-                                className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-5 py-2.5 font-medium transition hover:bg-muted"
-                            >
-                                {secondaryCtaLabel}
-                            </SmartActionLink>
-                        )}
-                    </div>
-                ) : null}
+                {renderHeroButtons(true)}
             </section>
         )
     }
@@ -699,34 +768,7 @@ function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: 
                         </div>
                     )}
 
-                    {((ctaLabel && ctaHref) || (secondaryCtaLabel && secondaryCtaHref)) && (
-                        <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:gap-4">
-                            {ctaLabel && ctaHref && (
-                                <Button
-                                    asChild
-                                    size="lg"
-                                    className="h-12 rounded-xl bg-blue-600 px-7 text-base font-semibold text-white shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5 hover:bg-blue-500"
-                                >
-                                    <SmartActionLink href={ctaHref} className="inline-flex items-center gap-2">
-                                        {ctaLabel}
-                                        <ArrowRight className="h-4 w-4" />
-                                    </SmartActionLink>
-                                </Button>
-                            )}
-                            {secondaryCtaLabel && secondaryCtaHref && (
-                                <Button
-                                    asChild
-                                    size="lg"
-                                    variant="outline"
-                                    className="h-12 rounded-xl border-white/35 bg-white/10 px-7 text-base font-semibold text-white backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-white hover:bg-white hover:text-slate-900"
-                                >
-                                    <SmartActionLink href={secondaryCtaHref} className="inline-flex items-center gap-2">
-                                        {secondaryCtaLabel}
-                                    </SmartActionLink>
-                                </Button>
-                            )}
-                        </div>
-                    )}
+                    {renderHeroButtons(false)}
 
                     {highlights && highlights.length > 0 && (
                         <div className="mt-14 grid w-full max-w-5xl grid-cols-1 gap-3 sm:grid-cols-2 md:mt-20 lg:grid-cols-4 md:gap-4">
@@ -767,25 +809,8 @@ function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: 
                         <h1 className="text-4xl font-bold tracking-tight md:text-5xl">{title}</h1>
                     )}
                     {subtitle && <p className="mx-auto mt-4 max-w-2xl text-lg text-white/90">{subtitle}</p>}
-                    {((ctaLabel && ctaHref) || (secondaryCtaLabel && secondaryCtaHref)) && (
-                        <div className="mt-7 flex flex-wrap justify-center gap-3">
-                            {ctaLabel && ctaHref && (
-                                <SmartActionLink
-                                    href={ctaHref}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-medium text-white shadow-md transition hover:bg-blue-500"
-                                >
-                                    {ctaLabel}
-                                </SmartActionLink>
-                            )}
-                            {secondaryCtaLabel && secondaryCtaHref && (
-                                <SmartActionLink
-                                    href={secondaryCtaHref}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-6 py-3 font-medium text-white backdrop-blur-sm transition hover:bg-white/25"
-                                >
-                                    {secondaryCtaLabel}
-                                </SmartActionLink>
-                            )}
-                        </div>
+                    {heroButtons.length > 0 && (
+                        <div className="flex justify-center">{renderHeroButtons(false)}</div>
                     )}
                 </div>
             </section>
@@ -833,25 +858,8 @@ function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: 
                         ))}
                     </div>
                 )}
-                {((ctaLabel && ctaHref) || (secondaryCtaLabel && secondaryCtaHref)) && (
-                    <div className="mt-8 flex flex-wrap justify-center gap-3.5">
-                        {ctaLabel && ctaHref && (
-                            <SmartActionLink
-                                href={ctaHref}
-                                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-blue-700 shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-50"
-                            >
-                                {ctaLabel}
-                            </SmartActionLink>
-                        )}
-                        {secondaryCtaLabel && secondaryCtaHref && (
-                            <SmartActionLink
-                                href={secondaryCtaHref}
-                                className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-white/15 px-6 py-3 font-semibold text-white backdrop-blur-sm transition hover:bg-white/25"
-                            >
-                                {secondaryCtaLabel}
-                            </SmartActionLink>
-                        )}
-                    </div>
+                {heroButtons.length > 0 && (
+                    <div className="flex justify-center">{renderHeroButtons(false)}</div>
                 )}
             </div>
         </section>

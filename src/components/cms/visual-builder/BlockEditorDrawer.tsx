@@ -15,6 +15,14 @@ import {
     toggleCardMergeLink,
 } from '@/lib/card-grid-merge'
 import {
+    parseHeroButtons,
+    serializeHeroButtons,
+    type HeroButtonColor,
+    type HeroButtonItem,
+    type HeroButtonSize,
+    type HeroButtonStyle,
+} from '@/lib/hero-buttons'
+import {
     addFileAtPath,
     addFolderAtPath,
     deleteNodeById,
@@ -695,44 +703,208 @@ export function BlockEditorDrawer({
                                 })}
                             </div>
                         )}
-                        <div className="grid grid-cols-2 gap-3">
-                            <Field label="Кнопка 1 — текст">
-                                <input
-                                    type="text"
-                                    value={str('ctaLabel')}
-                                    onChange={(e) => set({ ctaLabel: e.target.value })}
-                                    className={inputCls}
-                                />
-                            </Field>
-                            <Field label="Кнопка 1 — посилання">
-                                <input
-                                    type="text"
-                                    value={str('ctaHref')}
-                                    onChange={(e) => set({ ctaHref: e.target.value })}
-                                    placeholder="/contacts"
-                                    className={inputCls}
-                                />
-                            </Field>
-                        </div>
-                        <div className="grid grid-cols-2 gap-3">
-                            <Field label="Кнопка 2 — текст">
-                                <input
-                                    type="text"
-                                    value={str('secondaryCtaLabel')}
-                                    onChange={(e) => set({ secondaryCtaLabel: e.target.value })}
-                                    className={inputCls}
-                                />
-                            </Field>
-                            <Field label="Кнопка 2 — посилання">
-                                <input
-                                    type="text"
-                                    value={str('secondaryCtaHref')}
-                                    onChange={(e) => set({ secondaryCtaHref: e.target.value })}
-                                    placeholder="/about-us"
-                                    className={inputCls}
-                                />
-                            </Field>
-                        </div>
+                        {(() => {
+                            const heroButtons = parseHeroButtons(
+                                block as {
+                                    buttonsData?: string | null
+                                    ctaLabel?: string | null
+                                    ctaHref?: string | null
+                                    secondaryCtaLabel?: string | null
+                                    secondaryCtaHref?: string | null
+                                },
+                            )
+                            const setHeroButtons = (next: HeroButtonItem[]) => {
+                                set({
+                                    buttonsData: serializeHeroButtons(next),
+                                    ctaLabel: next[0]?.label ?? '',
+                                    ctaHref: next[0]?.href ?? '',
+                                    secondaryCtaLabel: next[1]?.label ?? '',
+                                    secondaryCtaHref: next[1]?.href ?? '',
+                                })
+                            }
+                            const moveHeroButton = (from: number, to: number) => {
+                                if (to < 0 || to >= heroButtons.length || from === to) return
+                                const next = [...heroButtons]
+                                const [moved] = next.splice(from, 1)
+                                next.splice(to, 0, moved)
+                                setHeroButtons(next)
+                            }
+                            const updateHeroButton = (idx: number, patch: Partial<HeroButtonItem>) => {
+                                const next = [...heroButtons]
+                                next[idx] = { ...next[idx], ...patch }
+                                setHeroButtons(next)
+                            }
+
+                            return (
+                                <div className="space-y-2.5 border-t border-slate-800 pt-3">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs font-semibold text-slate-300">
+                                            Кнопки банера ({heroButtons.length})
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setHeroButtons([
+                                                    ...heroButtons,
+                                                    {
+                                                        label: 'Нова кнопка',
+                                                        href: '/',
+                                                        style: heroButtons.length === 0 ? 'primary' : 'glass',
+                                                        color: 'blue',
+                                                        size: 'lg',
+                                                        icon: heroButtons.length === 0 ? 'ArrowRight' : '',
+                                                    },
+                                                ])
+                                            }
+                                            className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1 text-xs text-sky-300 hover:bg-slate-700"
+                                        >
+                                            <Plus className="h-3.5 w-3.5" /> Додати кнопку
+                                        </button>
+                                    </div>
+
+                                    {heroButtons.length === 0 && (
+                                        <div className="rounded-xl border border-dashed border-slate-700 px-3 py-4 text-center text-xs text-slate-400">
+                                            Немає кнопок — натисніть «Додати кнопку».
+                                        </div>
+                                    )}
+
+                                    {heroButtons.map((btn, i) => (
+                                        <div
+                                            key={i}
+                                            className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3"
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-semibold text-slate-400">
+                                                    Кнопка #{i + 1}
+                                                </span>
+                                                <div className="flex items-center gap-1">
+                                                    <button
+                                                        type="button"
+                                                        disabled={i === 0}
+                                                        onClick={() => moveHeroButton(i, i - 1)}
+                                                        className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                                        title="Вгору"
+                                                    >
+                                                        <ArrowUp className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={i === heroButtons.length - 1}
+                                                        onClick={() => moveHeroButton(i, i + 1)}
+                                                        className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                                        title="Вниз"
+                                                    >
+                                                        <ArrowDown className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setHeroButtons(heroButtons.filter((_, idx) => idx !== i))
+                                                        }
+                                                        className="cursor-pointer rounded p-1 text-red-400 hover:bg-red-950/50"
+                                                        title="Видалити кнопку"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 gap-2.5">
+                                                <Field label="Текст кнопки">
+                                                    <input
+                                                        type="text"
+                                                        value={btn.label}
+                                                        onChange={(e) => updateHeroButton(i, { label: e.target.value })}
+                                                        placeholder="Дізнатися більше"
+                                                        className={inputCls}
+                                                    />
+                                                </Field>
+                                                <Field label="Посилання">
+                                                    <input
+                                                        type="text"
+                                                        value={btn.href}
+                                                        onChange={(e) => updateHeroButton(i, { href: e.target.value })}
+                                                        placeholder="/contacts"
+                                                        className={inputCls}
+                                                    />
+                                                </Field>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 gap-2.5">
+                                                <Field label="Стиль">
+                                                    <select
+                                                        value={btn.style ?? 'primary'}
+                                                        onChange={(e) =>
+                                                            updateHeroButton(i, {
+                                                                style: e.target.value as HeroButtonStyle,
+                                                            })
+                                                        }
+                                                        className={inputCls}
+                                                    >
+                                                        <option value="primary">Заливка (основна)</option>
+                                                        <option value="glass">Скляна (прозора)</option>
+                                                        <option value="white">Біла</option>
+                                                        <option value="outline">Контур</option>
+                                                    </select>
+                                                </Field>
+                                                <Field label="Колір">
+                                                    <select
+                                                        value={btn.color ?? 'blue'}
+                                                        onChange={(e) =>
+                                                            updateHeroButton(i, {
+                                                                color: e.target.value as HeroButtonColor,
+                                                            })
+                                                        }
+                                                        className={inputCls}
+                                                    >
+                                                        <option value="blue">Синій</option>
+                                                        <option value="emerald">Зелений</option>
+                                                        <option value="amber">Бурштиновий</option>
+                                                        <option value="rose">Червоний</option>
+                                                        <option value="purple">Фіолетовий</option>
+                                                        <option value="cyan">Блакитний</option>
+                                                        <option value="slate">Сірий</option>
+                                                    </select>
+                                                </Field>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 gap-2.5">
+                                                <Field label="Розмір">
+                                                    <select
+                                                        value={btn.size ?? 'lg'}
+                                                        onChange={(e) =>
+                                                            updateHeroButton(i, {
+                                                                size: e.target.value as HeroButtonSize,
+                                                            })
+                                                        }
+                                                        className={inputCls}
+                                                    >
+                                                        <option value="lg">Великий (L)</option>
+                                                        <option value="md">Звичайний (M)</option>
+                                                        <option value="sm">Компактний (S)</option>
+                                                    </select>
+                                                </Field>
+                                                <Field label="Іконка">
+                                                    <select
+                                                        value={btn.icon ?? ''}
+                                                        onChange={(e) => updateHeroButton(i, { icon: e.target.value })}
+                                                        className={inputCls}
+                                                    >
+                                                        <option value="">Без іконки</option>
+                                                        <option value="ArrowRight">Стрілка →</option>
+                                                        {ICON_OPTIONS.map((opt) => (
+                                                            <option key={opt.value} value={opt.value}>
+                                                                {opt.label}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </Field>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )
+                        })()}
 
                         {variant === 'fullscreen' && (
                             <div className="space-y-2.5 border-t border-slate-800 pt-3">

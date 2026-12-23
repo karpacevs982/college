@@ -146,6 +146,15 @@ export const Hero: Block = {
             ],
         },
         {
+            name: 'buttonsData',
+            type: 'textarea',
+            label: 'Кнопки банера (JSON)',
+            admin: {
+                description:
+                    'Зберігає розширений список кнопок із візуального конструктора (стиль, колір, розмір, іконка).',
+            },
+        },
+        {
             name: 'badges',
             type: 'array',
             label: 'Плашки-мітки під описом',
