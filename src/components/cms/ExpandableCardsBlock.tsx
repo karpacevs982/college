@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Folder, Pencil, Plus } from 'lucide-react'
 
 import { getIconByName } from '@/lib/icon-registry'
+import { normalizeInternalHref } from '@/lib/normalize-internal-href'
 
 import { ExpandableCard } from '@/components/common/ExpandableNavigation/ExpandableCard'
 import { SingleLinkCard } from '@/components/common/ExpandableNavigation/SingleLinkCard'
@@ -90,11 +91,14 @@ export function ExpandableCardsBlock({
 
             <div className="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {categories.map((cat, idx) => {
-                    const safeLinks = (cat.links ?? []).map((l) => ({
-                        title: l.title,
-                        href: l.href || '#',
-                        isExternal: isExternalUrl(l.href || ''),
-                    }))
+                    const safeLinks = (cat.links ?? []).map((l) => {
+                        const href = normalizeInternalHref(l.href || '#')
+                        return {
+                            title: l.title,
+                            href,
+                            isExternal: isExternalUrl(href),
+                        }
+                    })
 
                     const navCategory: NavigationCategory = {
                         title: cat.title || `Картка ${idx + 1}`,

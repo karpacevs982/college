@@ -6,6 +6,7 @@ import { DEFAULT_HEADER_BRAND, type HeaderBrand } from '@/lib/get-navigation'
 import { links as fallbackLinks } from '@/lib/navigation'
 import { pageSlugToHref } from '@/lib/page-slug'
 import { invalidateServerCache } from '@/lib/server-cache'
+import { normalizeInternalHref } from '@/lib/normalize-internal-href'
 
 export const dynamic = 'force-dynamic'
 
@@ -94,10 +95,11 @@ export async function PUT(req: NextRequest) {
             items?: EditorItem[]
             brand?: Partial<HeaderBrand>
         }
+        const extraHosts = [req.headers.get('host'), req.headers.get('x-forwarded-host')]
         const items = (body.items ?? [])
             .map((it) => ({
                 label: String(it.label ?? '').trim(),
-                href: String(it.href ?? '').trim(),
+                href: normalizeInternalHref(String(it.href ?? ''), extraHosts),
                 pageId: it.pageId ?? null,
             }))
             .filter((it) => it.label && (it.href || it.pageId))
@@ -112,7 +114,8 @@ export async function PUT(req: NextRequest) {
                 : DEFAULT_HEADER_BRAND.subtitle
         const logoUrl =
             body.brand?.logoUrl !== undefined
-                ? String(body.brand.logoUrl).trim() || DEFAULT_HEADER_BRAND.logoUrl
+                ? normalizeInternalHref(String(body.brand.logoUrl), extraHosts) ||
+                  DEFAULT_HEADER_BRAND.logoUrl
                 : DEFAULT_HEADER_BRAND.logoUrl
 
         await payload.updateGlobal({

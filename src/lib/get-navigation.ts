@@ -6,6 +6,7 @@ import config from '@payload-config'
 import { links as fallbackLinks } from './navigation'
 import { pageSlugToHref } from './page-slug'
 import { cachedServerQuery } from './server-cache'
+import { normalizeInternalHref } from './normalize-internal-href'
 
 export type NavLink = { label: string; href: string }
 
@@ -43,7 +44,7 @@ function resolveHref(item: RawNavItem): string | null {
         if (p && typeof p === 'object' && p.slug) return pageSlugToHref(p.slug)
         return null
     }
-    return item.url?.trim() || null
+    return item.url ? normalizeInternalHref(item.url) || null : null
 }
 
 // Читає global 'navigation'. Якщо порожній/недоступний — повертає статичний
@@ -67,7 +68,7 @@ export async function getHeaderData(): Promise<{ links: NavLink[]; brand: Header
                     nav?.brandSubtitle === undefined || nav?.brandSubtitle === null
                         ? DEFAULT_HEADER_BRAND.subtitle
                         : String(nav.brandSubtitle).trim(),
-                logoUrl: String(nav?.logoUrl ?? '').trim() || DEFAULT_HEADER_BRAND.logoUrl,
+                logoUrl: normalizeInternalHref(String(nav?.logoUrl ?? '')) || DEFAULT_HEADER_BRAND.logoUrl,
             }
 
             return {

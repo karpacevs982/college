@@ -4,6 +4,11 @@ import config from '@payload-config'
 
 import { normalizePageSlug, pageSlugToHref } from '@/lib/page-slug'
 import { invalidateServerCache } from '@/lib/server-cache'
+import {
+    normalizeCardBulletText,
+    normalizeInternalHref,
+    normalizeLinksInJsonString,
+} from '@/lib/normalize-internal-href'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,10 +54,23 @@ export async function GET(req: NextRequest) {
     }
 }
 
+const SAVE_LINK_KEYS = new Set([
+    'href',
+    'ctaHref',
+    'secondaryCtaHref',
+    'backHref',
+    'externalUrl',
+    'externalImageUrl',
+])
+
 /**
- * Прибирає populated-об'єкти upload/relationship у блоках до чистих ID перед записом у Payload.
+ * Прибирає populated-об'єкти upload/relationship у блоках до чистих ID перед записом у Payload
+ * та автоматично перетворює внутрішні URL на відносні шляхи.
  */
-function sanitizeBlockForSave(block: Record<string, unknown>): Record<string, unknown> {
+function sanitizeBlockForSave(
+    block: Record<string, unknown>,
+    extraHosts?: Array<string | null | undefined>,
+): Record<string, unknown> {
     const out: Record<string, unknown> = {}
     for (const [key, val] of Object.entries(block)) {
         if (val === undefined) continue
@@ -65,10 +83,28 @@ function sanitizeBlockForSave(block: Record<string, unknown>): Record<string, un
             out[key] = id ?? null
             continue
         }
+        if (typeof val === 'string') {
+            if (SAVE_LINK_KEYS.has(key)) {
+                out[key] = normalizeInternalHref(val, extraHosts)
+                continue
+            }
+            if (key === 'buttonsData' || key === 'cardsData') {
+                out[key] = normalizeLinksInJsonString(val, extraHosts)
+                continue
+            }
+            if (key === 'text' && val.includes(' || ')) {
+                out[key] = normalizeCardBulletText(val, extraHosts)
+                continue
+            }
+        }
+        if (key === 'tree' && val && typeof val === 'object') {
+            out[key] = JSON.parse(normalizeLinksInJsonString(JSON.stringify(val), extraHosts))
+            continue
+        }
         if (Array.isArray(val)) {
             out[key] = val.map((item) =>
                 item && typeof item === 'object' && !Array.isArray(item)
-                    ? sanitizeBlockForSave(item as Record<string, unknown>)
+                    ? sanitizeBlockForSave(item as Record<string, unknown>, extraHosts)
                     : item,
             )
             continue
@@ -99,8 +135,9 @@ export async function PUT(req: NextRequest) {
             return NextResponse.json({ error: 'Відсутній ID сторінки' }, { status: 400 })
         }
 
+        const extraHosts = [req.headers.get('host'), req.headers.get('x-forwarded-host')]
         const cleanContent = Array.isArray(body.content)
-            ? body.content.map((b) => sanitizeBlockForSave(b))
+            ? body.content.map((b) => sanitizeBlockForSave(b, extraHosts))
             : []
 
         const isPublish = Boolean(body.publish)

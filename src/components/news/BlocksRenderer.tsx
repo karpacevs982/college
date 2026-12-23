@@ -29,6 +29,7 @@ import { getColorClasses } from '@/lib/cms-colors'
 import { getIconByName } from '@/lib/icon-registry'
 import { groupMergedCards, isCardAccordion, parseCardBullet } from '@/lib/card-grid-merge'
 import { parseHeroButtons, type HeroButtonColor, type HeroButtonSize, type HeroButtonStyle } from '@/lib/hero-buttons'
+import { normalizeInternalHref } from '@/lib/normalize-internal-href'
 import type { LinkList, LinkListItem } from '@/lib/link-lists'
 import type { PageDynamicData } from '@/lib/pages'
 import { AnimatedCounter } from '@/components/animated-counter'
@@ -360,17 +361,18 @@ function SmartActionLink({
     children: React.ReactNode
     className?: string
 }) {
-    if (isSpecialProtocol(href)) {
+    const safeHref = normalizeInternalHref(href)
+    if (isSpecialProtocol(safeHref)) {
         return (
-            <a href={href} className={className}>
+            <a href={safeHref} className={className}>
                 {children}
             </a>
         )
     }
-    const ext = isExternal(href)
+    const ext = isExternal(safeHref)
     return (
         <Link
-            href={href}
+            href={safeHref}
             target={ext ? '_blank' : undefined}
             rel={ext ? 'noopener noreferrer' : undefined}
             className={className}

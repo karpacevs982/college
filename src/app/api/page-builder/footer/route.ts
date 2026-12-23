@@ -5,19 +5,23 @@ import config from '@payload-config'
 import type { FooterData, FooterLinkItem, FooterSocialItem, SocialPlatform } from '@/lib/footer-types'
 import { getFooter } from '@/lib/get-footer'
 import { invalidateServerCache } from '@/lib/server-cache'
+import { normalizeInternalHref } from '@/lib/normalize-internal-href'
 
 export const dynamic = 'force-dynamic'
 
 const VALID_PLATFORMS = new Set<SocialPlatform>(['instagram', 'facebook', 'youtube', 'telegram'])
 
-function sanitizeLinks(raw: unknown): FooterLinkItem[] {
+function sanitizeLinks(
+    raw: unknown,
+    extraHosts?: Array<string | null | undefined>,
+): FooterLinkItem[] {
     if (!Array.isArray(raw)) return []
     return raw
         .map((it) => {
             const obj = it as { label?: unknown; href?: unknown }
             return {
                 label: String(obj?.label ?? '').trim(),
-                href: String(obj?.href ?? '').trim(),
+                href: normalizeInternalHref(String(obj?.href ?? ''), extraHosts),
             }
         })
         .filter((it) => it.label && it.href)
@@ -57,6 +61,7 @@ export async function PUT(req: NextRequest) {
             return NextResponse.json({ error: 'Необхідна авторизація адміністратора' }, { status: 401 })
         }
 
+        const extraHosts = [req.headers.get('host'), req.headers.get('x-forwarded-host')]
         const body = (await req.json()) as { footer?: Partial<FooterData> }
         const f = body.footer ?? {}
 
@@ -68,9 +73,9 @@ export async function PUT(req: NextRequest) {
                 socials: sanitizeSocials(f.socials),
                 navTitle: String(f.navTitle ?? '').trim() || 'Навігація',
                 useHeaderNav: Boolean(f.useHeaderNav),
-                navLinks: sanitizeLinks(f.navLinks),
+                navLinks: sanitizeLinks(f.navLinks, extraHosts),
                 resourcesTitle: String(f.resourcesTitle ?? '').trim() || 'Ресурси',
-                resources: sanitizeLinks(f.resources),
+                resources: sanitizeLinks(f.resources, extraHosts),
                 contactsTitle: String(f.contactsTitle ?? '').trim() || 'Контакти',
                 addressLine1: String(f.addressLine1 ?? '').trim(),
                 addressLine2: String(f.addressLine2 ?? '').trim(),

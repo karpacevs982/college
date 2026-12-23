@@ -18,6 +18,7 @@ import {
     type LucideIcon,
 } from 'lucide-react'
 import { getIconByName } from '@/lib/icon-registry'
+import { normalizeInternalHref } from '@/lib/normalize-internal-href'
 
 export type SidebarSubLink = {
     label: string
@@ -58,17 +59,18 @@ function SmartLink({
     className?: string
     children: React.ReactNode
 }) {
-    if (/^(mailto:|tel:)/.test(href)) {
+    const safeHref = normalizeInternalHref(href)
+    if (/^(mailto:|tel:)/.test(safeHref)) {
         return (
-            <a href={href} className={className}>
+            <a href={safeHref} className={className}>
                 {children}
             </a>
         )
     }
-    const ext = isExternalUrl(href)
+    const ext = isExternalUrl(safeHref)
     return (
         <Link
-            href={href}
+            href={safeHref}
             target={ext ? '_blank' : undefined}
             rel={ext ? 'noopener noreferrer' : undefined}
             className={className}
@@ -514,11 +516,12 @@ export function SidebarDirectoryBlock({
                                                     {isExpanded && (
                                                         <div className="space-y-1 border-t border-border/50 px-3 py-2.5">
                                                             {subLinks.map((sub, sIdx) => {
-                                                                const ext = isExternalUrl(sub.href)
+                                                                const safeSubHref = normalizeInternalHref(sub.href || '#')
+                                                                const ext = isExternalUrl(safeSubHref)
                                                                 return (
                                                                     <SmartLink
                                                                         key={sIdx}
-                                                                        href={sub.href || '#'}
+                                                                        href={safeSubHref}
                                                                         className="group/sub flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition hover:bg-muted/70"
                                                                     >
                                                                         <FileText className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />

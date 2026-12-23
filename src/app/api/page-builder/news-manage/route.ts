@@ -7,6 +7,7 @@ import {
     type EditableNewsBlock,
 } from '@/lib/news-editor-types'
 import { invalidateServerCache } from '@/lib/server-cache'
+import { normalizeInternalHref } from '@/lib/normalize-internal-href'
 
 export const dynamic = 'force-dynamic'
 
@@ -55,7 +56,10 @@ async function ensureUniqueSlug(
     }
 }
 
-function sanitizeContentBlocks(rawBlocks: unknown): Array<Record<string, unknown>> {
+function sanitizeContentBlocks(
+    rawBlocks: unknown,
+    extraHosts?: Array<string | null | undefined>,
+): Array<Record<string, unknown>> {
     if (!Array.isArray(rawBlocks)) return []
     const out: Array<Record<string, unknown>> = []
 
@@ -78,7 +82,8 @@ function sanitizeContentBlocks(rawBlocks: unknown): Array<Record<string, unknown
             })
         } else if (b.blockType === 'image') {
             const numId = b.media != null && Number.isFinite(Number(b.media)) ? Number(b.media) : undefined
-            const extUrl = String(b.externalUrl ?? '').trim() || (!numId ? String(b.previewUrl ?? '').trim() : '')
+            const rawExt = String(b.externalUrl ?? '').trim() || (!numId ? String(b.previewUrl ?? '').trim() : '')
+            const extUrl = normalizeInternalHref(rawExt, extraHosts)
             if (!numId && !extUrl) continue
             out.push({
                 blockType: 'image',
@@ -93,9 +98,10 @@ function sanitizeContentBlocks(rawBlocks: unknown): Array<Record<string, unknown
                         im.media != null && Number.isFinite(Number(im.media))
                             ? Number(im.media)
                             : undefined
-                    const extUrl =
+                    const rawExt =
                         String(im.externalUrl ?? '').trim() ||
                         (!numId ? String(im.previewUrl ?? '').trim() : '')
+                    const extUrl = normalizeInternalHref(rawExt, extraHosts)
                     if (!numId && !extUrl) return null
                     return {
                         ...(numId ? { media: numId } : {}),
@@ -121,7 +127,7 @@ function sanitizeContentBlocks(rawBlocks: unknown): Array<Record<string, unknown
             const links = (Array.isArray(b.links) ? b.links : [])
                 .map((l) => ({
                     label: String(l.label ?? '').trim(),
-                    href: String(l.href ?? '').trim(),
+                    href: normalizeInternalHref(String(l.href ?? ''), extraHosts),
                 }))
                 .filter((l) => l.label && l.href)
             if (links.length === 0) continue
@@ -134,7 +140,7 @@ function sanitizeContentBlocks(rawBlocks: unknown): Array<Record<string, unknown
             const buttons = (Array.isArray(b.buttons) ? b.buttons : [])
                 .map((btn) => ({
                     label: String(btn.label ?? '').trim(),
-                    href: String(btn.href ?? '').trim(),
+                    href: normalizeInternalHref(String(btn.href ?? ''), extraHosts),
                     color: btn.color ? String(btn.color) : 'blue',
                     variant: btn.variant === 'outline' ? 'outline' : 'solid',
                 }))
@@ -256,7 +262,10 @@ export async function POST(req: NextRequest) {
                 duplicateToLibrary: tags.some((t) => /^(бібліотека|библиотека)$/i.test(t.tag)),
                 publishedAt: body.publishedAt ? String(body.publishedAt) : new Date().toISOString(),
                 ...(coverId && Number.isFinite(coverId) ? { coverImage: coverId } : {}),
-                content: sanitizeContentBlocks(body.content),
+                content: sanitizeContentBlocks(body.content, [
+                    req.headers.get('host'),
+                    req.headers.get('x-forwarded-host'),
+                ]),
                 _status: publish ? 'published' : 'draft',
             },
             draft: !publish,
@@ -324,7 +333,10 @@ export async function PUT(req: NextRequest) {
                 duplicateToLibrary: tags.some((t) => /^(бібліотека|библиотека)$/i.test(t.tag)),
                 publishedAt: body.publishedAt ? String(body.publishedAt) : new Date().toISOString(),
                 coverImage: coverId && Number.isFinite(coverId) ? coverId : null,
-                content: sanitizeContentBlocks(body.content),
+                content: sanitizeContentBlocks(body.content, [
+                    req.headers.get('host'),
+                    req.headers.get('x-forwarded-host'),
+                ]),
                 _status: publish ? 'published' : 'draft',
             },
             draft: !publish,

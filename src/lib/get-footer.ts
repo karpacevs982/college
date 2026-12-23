@@ -11,6 +11,7 @@ import {
     type SocialPlatform,
 } from './footer-types'
 import { cachedServerQuery } from './server-cache'
+import { normalizeInternalHref } from './normalize-internal-href'
 
 const VALID_PLATFORMS = new Set<SocialPlatform>(['instagram', 'facebook', 'youtube', 'telegram'])
 
@@ -21,7 +22,7 @@ function sanitizeLinks(raw: unknown): FooterLinkItem[] {
             const obj = it as { label?: unknown; href?: unknown }
             return {
                 label: String(obj?.label ?? '').trim(),
-                href: String(obj?.href ?? '').trim(),
+                href: normalizeInternalHref(String(obj?.href ?? '')),
             }
         })
         .filter((it) => it.label && it.href)
