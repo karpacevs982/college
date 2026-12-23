@@ -2,9 +2,9 @@
 
 <img src="public/part-147-logo.jpg" alt="Aviation College" width="120" />
 
-# Aviation College
+# Aviation College (КРФКНУ«КАІ»)
 
-**Офіційний сайт авіаційного коледжу — Next.js 16, React 19, PayloadCMS 3, Docker.**
+**Офіційний сайт авіаційного коледжу — Next.js 16, React 19, PayloadCMS 3, SQLite, візуальний конструктор сторінок та CI/CD на AWS EC2.**
 
 <br />
 
@@ -14,7 +14,8 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![SQLite](https://img.shields.io/badge/SQLite-libsql-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org)
-[![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com)
+[![Caddy](https://img.shields.io/badge/Caddy-HTTPS-1F88C0?style=for-the-badge&logo=caddy&logoColor=white)](https://caddyserver.com)
+[![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/features/actions)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
 <br />
@@ -35,6 +36,7 @@
 ## Зміст
 
 - [Огляд](#огляд)
+- [Ключові можливості та оптимізації](#ключові-можливості-та-оптимізації)
 - [Технологічний стек](#технологічний-стек)
 - [Архітектура](#архітектура)
 - [Сховище контенту](#сховище-контенту)
@@ -43,23 +45,25 @@
 - [Змінні середовища](#змінні-середовища)
 - [Скрипти](#скрипти)
 - [**Робота з адміністрування сайту**](#робота-з-адміністрування-сайту) 👈
-- [Деплой](#деплой)
-- [Статус і наступні роботи](#статус-і-наступні-роботи)
+- [Деплой (AWS EC2 + GitHub Actions)](#деплой-aws-ec2--github-actions)
+- [Статус проєкту](#статус-проєкту)
 
 ---
 
 ## Огляд
 
-Корпоративний сайт авіаційного коледжу з публічними розділами та вбудованою адмінкою для модерації контенту.
+Корпоративний сайт Криворізького фахового коледжу Національного університету «Київський авіаційний інститут» із публічними розділами, вбудованою CMS та візуальним конструктором сторінок прямо на сайті.
 
 | Розділ | Опис |
 |---|---|
-| **Новини** | `/news` + `/news/:id` — повністю з PayloadCMS (1268 одиниць) |
-| **Документи** | `/documents/:id` — PDF-документи в PayloadCMS (5178 одиниць) |
-| **Старі статті** | `/article/:id` — 302-redirect на `/documents/:id` для мігрованих PDF, інакше legacy HTML-рендер з MySQL |
-| **Курси / Part-147** | Програми навчання |
-| **Абітурієнтам / Студентам / Викладачі** | Статичні розділи з нативним контентом |
-| **Адмін** | `/admin` (PayloadCMS) — модерація новин і документів |
+| **Головна та CMS-сторінки** | Повноширинні та контентні сторінки на базі `articles` (page-builder) із візуальним редактором `?edit=true` |
+| **Новини** | `/news` + `/news/:id` — повністю з PayloadCMS (включно з імпортом `.docx`, `.pdf`, `.pptx`) |
+| **Новини бібліотеки** | Окремий динамічний блок, що автоматично підтягує новини з тегом `бібліотека` |
+| **Документи** | `/documents` + `/documents/:id` — PDF та Office-документи в PayloadCMS із мобільним переглядом |
+| **Курси / Короткострокові курси / Part-147** | Спеціальності, освітні програми та короткострокові курси (з імпортером із `kk.nau.edu.ua`) |
+| **Абітурієнтам / Студентам / Викладачам** | Навігаційні розділи з підтримкою перевизначення через конструктор |
+| **Старі статті** | `/article/:id` — 302-redirect на `/documents/:id` для мігрованих PDF, інакше legacy HTML-рендер |
+| **Адмін** | `/admin` (PayloadCMS) + нижня панель адміністратора прямо на сторінках сайту |
 
 <div align="center">
   <img src="public/avia-park.jpg" alt="Avia Park" width="48%" />
@@ -69,36 +73,69 @@
 
 ---
 
+## Ключові можливості та оптимізації
+
+### 🧩 Візуальний конструктор сторінок (`?edit=true`)
+- Редагування, перестановка, дублювання та видалення блоків прямо на сторінці.
+- Створення нових сторінок і видалення непотрібних в 1 клік (головна `home` захищена від видалення).
+- Вбудовані адаптивні пресети без втрати верстки (наприклад, `/part-147/staff`, `/entrants/admission-commission`).
+- Автоматичний імпорт короткострокових курсів із `http://kk.nau.edu.ua/` на сторінку `/korotkostrokovi-kursi`.
+
+### 🧱 Бібліотека блоків (`src/blocks/`)
+- **Героблок (`hero`)** — 4 варіанти (`fullscreen`, `gradient`, `image`, `minimal`), **слайдшоу з кількох фонових фото**, **необмежена кількість кнопок** із індивідуальною кастомізацією (стиль, колір, розмір, іконка, порядок) та **довільна кількість нижніх плашок**.
+- **Сітка карток (`cardGrid`)** — вибір іконки секції та карток (список відсортовано за алфавітом), **вибіркове об’єднання сусідніх карток (🔗)** в одну широку картку, **режим акордеона на кожну окрему картку** з внутрішніми записами (файл / новина / посилання).
+- **Інформаційні картки (`infoCards`)** — структуровані картки з текстом, телефонами, посиланнями та вирівнюванням.
+- **Таблиця (`dataTable`)** — для **сторінок і новин**, із регулюванням ширини колонок та багаторядковими комірками.
+- **Кнопки з посиланням (`buttonGroup`)** — для **сторінок і новин**.
+- **Текстовий блок (`paragraph`)** — міні-редактор форматування (`B`, `I`, `U`, марковані та нумеровані списки) зі стабільним курсором та великим вікном редагування.
+- **Акордеон FAQ (`accordionFaq`)** — підтримка записів без обов’язкового посилання.
+- **Динамічна вітрина (`dynamicShowcase`)** — курси, останні новини коледжу та окремий блок **«Новини бібліотеки»** (`widget: 'libraryNews'`).
+- А також: `documentHub`, `sidebarDirectory`, `expandableCards`, `mediaTextList`, `featureSplit`, `statsCounter`, `ctaBanner`, `contactsSection`, `testimonials`, `partnersStrip`, `infoBanner`, `gallery`, `image`, `youtube`, `linkList`, `linkListRef`, `heading`.
+
+### 🎛️ Хедер, футер та новини без коду
+- **Налаштування хедера (`HeaderMenuEditor`)** — редагування **логотипа** (завантаження фото або URL + скидання), **назви**, **підпису** та порядку пунктів меню (drag-and-drop) із живим попереднім переглядом.
+- **Налаштування футера (`FooterEditorModal`)** — контакти, навігація, соцмережі, ресурси та копірайт.
+- **Редактор новин (`NewsVisualEditor` + `/admin`)**:
+  - Імпорт із **Word (`.docx`)**, **PDF (`.pdf`)** та **PowerPoint (`.pptx`)**.
+  - **3-рівневий рендер презентацій `.pptx`** (`src/lib/news-import.ts`): PowerPoint COM (Windows) → LibreOffice + `pdftoppm` (Linux/сервер) → **XML-композитор по шарах (`z-order`)**, що коректно зберігає всі вставлені зображення, позиції (`xfrm`), групи (`grpSp`), обрізки (`srcRect`), повороти/віддзеркалення, фігури-заплатки та текстові блоки.
+  - Чекбокс **«Дублювати в «Новини бібліотеки»»** (`duplicateToLibrary`) — доступний **і в `/admin/collections/news`, і у візуальному редакторі новин**, синхронізований із тегом `бібліотека`.
+
+### ⚡ Продуктивність і UX
+- **Серверний TTL-кеш** (`src/lib/server-cache.ts`) із дедуплікацією запитів для меню, футера, опублікованих сторінок і курсів + миттєвий `invalidateServerCache()` при будь-якому збереженні через API або `/admin`.
+- **Оптимізований бандл іконок** (`src/lib/icon-registry.ts`) замість `import * as LucideIcons` + `optimizePackageImports` у `next.config.ts`.
+- **Ледаче завантаження адмінки** (`dynamic import`) для візуального конструктора, модалок хедера/футера та припинення зайвих запитів `/api/page-builder/status` для гостей.
+- **Оптимізація зображень та стиснення**: підключено `sharp` у `payload.config.ts`, увімкнено `compress: true`, формати `image/avif` і `image/webp`, `minimumCacheTTL: 86400`.
+- **Плавна поява блоків** (`GlobalScrollReveal` + `.site-reveal`, зі звільненням GPU-шару `will-change: auto` після анімації) та ледаче завантаження слайдів у `HeroBackgroundSlideshow` із паузою при неактивній вкладці.
+- **Адаптивний інтерфейс і єдина сітка відступів**: узгоджені контейнери (`px-4 sm:px-6 lg:px-8`), повна ширина сітки карток на великих екранах, коректні правила `@layer base` у `globals.css` (Tailwind v4) та мобільний перегляд PDF.
+
+---
+
 ## Технологічний стек
 
 <table>
 <tr>
   <td><b>Frontend</b></td>
-  <td>Next.js 16 (App Router) · React 19 · TypeScript 5 · Tailwind CSS 4 · Radix UI · lucide-react</td>
+  <td>Next.js 16.2.6 (App Router) · React 19 · TypeScript 5 · Tailwind CSS 4 · Radix UI · lucide-react</td>
 </tr>
 <tr>
   <td><b>CMS</b></td>
   <td>PayloadCMS 3.84 (embedded) · Lexical editor · SQLite (libsql) · uk + en locales</td>
 </tr>
 <tr>
-  <td><b>Backend (Next)</b></td>
-  <td>Server Components · API routes · Payload local API · <code>mysql2</code> для legacy-фолбеків</td>
+  <td><b>Backend / API</b></td>
+  <td>Server Components · Route Handlers · <code>/api/page-builder/*</code> · Payload Local API · <code>mysql2</code> (legacy-фолбек)</td>
 </tr>
 <tr>
-  <td><b>Files API</b></td>
-  <td>Express 4 (<code>services/files-api/</code>) · multer · обслуговує hardcoded <code>/api/articles/:id/file</code> покликання на старі PDF</td>
+  <td><b>Обробка медіа / файлів</b></td>
+  <td><code>sharp</code> (ресайз / композитинг слайдів) · <code>jszip</code> · <code>mammoth</code> · <code>pdfjs-dist</code> · <code>cheerio</code> · <code>xlsx</code></td>
 </tr>
 <tr>
-  <td><b>Сховище</b></td>
-  <td>SQLite (Payload, <code>data/payload/cms.sqlite</code>) · MySQL 8.4 (legacy <code>articles_v2</code>) · bind-mount uploads</td>
+  <td><b>Edge / Reverse Proxy</b></td>
+  <td>Caddy (автоматичний HTTPS / Let's Encrypt на AWS EC2) · опційно nginx у Docker Compose</td>
 </tr>
 <tr>
-  <td><b>Edge / Reverse proxy</b></td>
-  <td>nginx 1.27-alpine · віддає <code>/uploads/*</code> напряму з диска · проксіює <code>/</code> у next</td>
-</tr>
-<tr>
-  <td><b>Інфраструктура</b></td>
-  <td>Docker Compose · Hetzner KVM (Ubuntu 26.04 LTS) · Let's Encrypt (TODO)</td>
+  <td><b>CI/CD та хостинг</b></td>
+  <td>GitHub Actions (білд на 7 GB RAM) → AWS EC2 (Ubuntu, PM2 <code>college-site</code>) · автосинхронізація схеми SQLite</td>
 </tr>
 </table>
 
@@ -108,53 +145,54 @@
 
 ```mermaid
 flowchart LR
-    Browser([Browser]) -->|:80| Nginx
-    subgraph Docker[Docker Compose - internal network]
-        Nginx[nginx :80/:443] -->|/| Next
-        Nginx -.->|/uploads/*<br/>static files| Volume[(data/uploads)]
-        Next[next :3000<br/>+ Payload embedded] -->|read/write| Sqlite[(SQLite<br/>data/payload/cms.sqlite)]
-        Next -->|legacy HTML article<br/>+ news fallback| MySQL[(mysql :3306)]
-        Next -.->|fs read uploads| Volume
-        Files[files-api :3001] -->|SQL| MySQL
-        Files -.->|fs read/write| Volume
-        Nginx -.->|/api/articles/:id/file<br/>legacy| Files
+    Dev([GitHub push main]) -->|CI Build .next<br/>7 GB RAM| GHA[GitHub Actions]
+    GHA -->|SCP .next + SSH<br/>sync-sqlite-schema| EC2
+
+    Browser([Browser]) -->|HTTPS :443| Caddy[Caddy Reverse Proxy]
+    subgraph EC2[AWS EC2 - Ubuntu / PM2]
+        Caddy -->|proxy :3000| Next[Next.js 16 + PayloadCMS<br/>PM2: college-site]
+        Next -->|TTL cache| Cache[(In-memory Server Cache)]
+        Next -->|read/write| Sqlite[(SQLite<br/>data/payload/cms.sqlite)]
+        Next -.->|media / docs| Uploads[(data/uploads)]
     end
 
-    classDef edge fill:#009639,stroke:#005f23,color:#fff
+    classDef ci fill:#2088FF,stroke:#1256a8,color:#fff
+    classDef edge fill:#1F88C0,stroke:#125578,color:#fff
     classDef app fill:#000,stroke:#000,color:#fff
-    classDef api fill:#68a063,stroke:#3c763d,color:#fff
-    classDef db fill:#4479A1,stroke:#1f3a5f,color:#fff
     classDef sql fill:#003B57,stroke:#001a26,color:#fff
     classDef vol fill:#f5deb3,stroke:#8b7355,color:#000
 
-    class Nginx edge
+    class GHA ci
+    class Caddy edge
     class Next app
-    class Files api
-    class MySQL db
     class Sqlite sql
-    class Volume vol
+    class Cache sql
+    class Uploads vol
 ```
 
 **Ключові потоки:**
 
-1. **Новини** — `/news` і `/news/:id` читають винятково з Payload SQLite через `getPayload({ config }).find(...)`. Колекція `news` у `src/collections/News.ts`.
-2. **Документи** — `/documents/:id` читає Payload Document по ID. Колекція `documents` у `src/collections/Documents.ts`, `category: select hasMany` з ~30 опцій + `subcategory: text` для пошуку.
-3. **Старі URL `/article/:id`** — спочатку шукають Payload Document з `legacyId={id}` → 302-redirect на `/documents/:newId`. Якщо нема — фолбек на legacy MySQL `articles_v2` HTML-рендер.
-4. **Адмін** — PayloadCMS на `/admin`, REST API на `/api/payload/*`. Аутентифікація через колекцію `Users`.
+1. **Сторінки (Page Builder)** — `articles` у Payload SQLite; рендеряться через `CmsPageView` → `BlocksRenderer`. Вхід із `?edit=true` для авторизованого адміна відкриває `VisualPageBuilder`.
+2. **Новини** — `/news`, `/news/:id` і блоки `latestNews` / `libraryNews` читають колекцію `news` (`src/collections/News.ts`).
+3. **Документи** — `/documents` і `/documents/:id` читають колекцію `documents` (`src/collections/Documents.ts`).
+4. **Навігація та футер** — Payload globals `navigation` (`brandTitle`, `brandSubtitle`, `logoUrl`, `items`) і `footer`.
+5. **Кешування** — меню, футер, опубліковані сторінки та курси кешуються в `src/lib/server-cache.ts` і миттєво оновлюються при правках.
+6. **Legacy `/article/:id`** — 302-redirect на `/documents/:newId` за `legacyId`, або фолбек на HTML-рендер (якщо налаштований MySQL).
 
 ---
 
 ## Сховище контенту
 
-| Тип | Кількість | Сховище | Шлях у БД / на диску |
-|---|---|---|---|
-| Новини | 1268 | Payload SQLite | колекція `news`, картинки в `/uploads/news-images/` |
-| Документи (PDF) | 5178 | Payload SQLite + bind-mount | колекція `documents`, файли в `/uploads/payload/documents/` |
-| Legacy HTML-статті | 1328 | MySQL `articles_v2` | `view_mode IN ('html','docx_to_html')`, файли в `/uploads/articles/*.html` |
-| Legacy MySQL `news_v2` | 1268 | MySQL | **дублікат**, не читається — заплановано до видалення |
-| Legacy `news` / `articles` (BLOB) | — | MySQL | історичні таблиці зі старого сервера, не читаються |
-
-**Чому гібрид:** Payload використовує SQLite, MySQL досі активний для legacy HTML-сторінок (`/article/X` коли немає мігрованого Document). Жодних cross-DB join'ів — кожен роут явно обирає сховище.
+| Тип | Сховище | Шлях / колекція |
+|---|---|---|
+| Сторінки (page-builder) | Payload SQLite | колекція `articles` |
+| Новини (вкл. бібліотеку) | Payload SQLite | колекція `news`, тег `бібліотека`, картинки у `/uploads/news-images/` |
+| Документи (PDF / Office) | Payload SQLite + диск | колекція `documents`, файли у `/uploads/payload/documents/` |
+| Освітні програми (курси) | Payload SQLite | колекція `courses` |
+| Дерева документів | Payload SQLite | колекції `document-trees`, `tree-nodes` |
+| Меню і логотип хедера / футер | Payload SQLite | globals `navigation`, `footer` |
+| Медіа | Payload SQLite + диск | колекція `media` |
+| Legacy HTML-статті | MySQL (опційно) | `articles_v2` (фолбек для `/article/:id`) |
 
 ---
 
@@ -163,115 +201,89 @@ flowchart LR
 ### Передумови
 
 - Node.js **22+**
-- (Опційно) Доступ до прод MySQL для legacy HTML-сторінок — або зніміть snapshot SQLite з прода
+- npm
 
 ### Локальний запуск
 
 ```bash
-git clone git@github.com:ihor-soloviov/aviation-college.git
-cd aviation-college
+git clone https://github.com/karpacevs982/college.git
+cd college
 npm install
-cp .env.example .env.local
-# відредагувати .env.local — підставити PAYLOAD_SECRET, DATABASE_URI, MYSQL_*
+cp .env.example .env
+# відредагувати .env — вказати PAYLOAD_SECRET та DATABASE_URI
+node scripts/sync-sqlite-schema.mjs
 npm run dev
 ```
 
-При першому запуску Payload автоматично пушить схему в локальний `data/payload/cms.sqlite`. Відкриваєш:
+Відкриваєш:
 
 - Сайт: <http://localhost:3000>
-- Адмін: <http://localhost:3000/admin> (перший адмін створюється GUI'ем)
+- Адмінка: <http://localhost:3000/admin> (перший адмін створюється при першому вході)
 
-### Підтягнути реальні дані з прода
-
-```bash
-# 1. Безпечний snapshot SQLite через VACUUM INTO (працює на живій БД)
-ssh aviation 'cd /home/deploy/aviation && docker compose --env-file .env.production exec -T next sh -c "sqlite3 /app/data/payload/cms.sqlite \"VACUUM INTO '\''/app/data/payload/snapshot.sqlite'\''\""'
-
-# 2. Стягнути локально
-rsync -avz --progress aviation:/home/deploy/aviation/data/payload/snapshot.sqlite \
-  ./data/payload/cms.sqlite
-rsync -avz --progress aviation:/home/deploy/aviation/data/uploads/news-images/ \
-  ./data/uploads/news-images/
-rsync -avz --progress aviation:/home/deploy/aviation/data/uploads/payload/documents/ \
-  ./data/uploads/payload/documents/
-
-# 3. Прибрати snapshot на сервері
-ssh aviation 'rm /home/deploy/aviation/data/payload/snapshot.sqlite'
-```
-
-У `.env.local` додати `UPLOAD_MODE=local` та `UPLOADS_DIR=$(pwd)/data/uploads`, щоб роут `/uploads/[...path]` віддав картинки.
+> [!TIP]
+> Файл `.env` ігнорується через `.gitignore` (`.env*`). Не комітьте секрети, токени чи SSH-ключі (`.pem`) у репозиторій.
 
 ---
 
 ## Структура проєкту
 
-```
+```text
 aviation-college/
+├── .github/workflows/
+│   └── deploy.yml                  # CI/CD: білд на GitHub → деплой на AWS EC2 + sync SQLite + PM2
+├── scripts/
+│   └── sync-sqlite-schema.mjs      # Ідемпотентна синхронізація таблиць і колонок SQLite
 ├── src/
 │   ├── app/
-│   │   ├── (frontend)/        # публічні роути — group без префіксу URL
-│   │   │   ├── news/[id]/     # детальна сторінка новини (Payload)
-│   │   │   ├── documents/[id]/ # детальна сторінка документа (Payload)
-│   │   │   ├── article/[id]/  # legacy → 302 на /documents/:newId, або HTML
-│   │   │   ├── uploads/[...]/ # local static serve для UPLOAD_MODE=local
-│   │   │   └── …
-│   │   ├── (payload)/         # роути Payload — /admin та /api/payload
-│   │   └── api/news/          # публічний REST для load-more
-│   ├── collections/           # схеми Payload: News, Documents, Media, Users
-│   ├── blocks/                # блоки для News rich-content
-│   ├── components/            # React UI
+│   │   ├── (frontend)/             # Публічні роути сайту (globals.css, layout.tsx, сторінки)
+│   │   ├── (payload)/              # PayloadCMS /admin та /api/payload
+│   │   └── api/
+│   │       ├── page-builder/       # API для візуального конструктора, хедера, футера, новин, імпорту
+│   │       ├── documents/          # Завантаження / перегляд документів
+│   │       └── news/               # Публічний REST для стрічки новин
+│   ├── blocks/                     # 25+ Payload-блоків (Hero, CardGrid, InfoCards, DataTable, ButtonGroup…)
+│   ├── collections/                # Articles, News, Documents, Courses, Media, LinkLists, TreeNodes, Users
+│   ├── globals/                    # Navigation (логотип, назва, підпис, меню), Footer
+│   ├── components/
+│   │   ├── cms/                    # CmsPageView, AdminBar, HeaderMenuEditor, FooterEditorModal, NewsVisualEditor
+│   │   │   └── visual-builder/     # VisualPageBuilder, BlockEditorDrawer, BlockPickerModal, RichTextMiniEditor
+│   │   ├── common/                 # GlobalScrollReveal, Header, Footer, ExpandableNavigation, NewsCard…
+│   │   ├── layout/                 # Header, Footer, MobileMenuDrawer
+│   │   └── news/                   # BlocksRenderer, NewsGalleryBlock
 │   ├── lib/
-│   │   ├── payload-news.ts    # хелпери для News колекції
-│   │   ├── document-categories.ts # таксономія Documents (single source of truth)
-│   │   ├── articles.ts        # legacy MySQL fallback для HTML-статей
-│   │   └── …
-│   └── scripts/migration/     # одноразові скрипти міграції (зберігаємо для довідки)
-│       ├── migrate-news.ts          # legacy news_v2 → Payload News
-│       ├── migrate-articles.ts      # articles_v2 PDF → Payload Documents
-│       ├── extract-categories.ts    # аналіз hub-сторінок
-│       ├── normalize-categories.ts  # розподіл по top-категоріях
-│       └── parse-html.ts            # парсер HTML у Payload blocks
-├── services/files-api/        # Express для hardcoded /api/articles/:id/file
-├── data/                      # bind-mount; у .gitignore
-│   ├── payload/cms.sqlite     # Payload data
-│   ├── uploads/{news-images,payload,articles,…}
-│   └── mysql/
-├── nginx/conf.d/aviation.conf
-├── docker-compose.yml
-├── Dockerfile
-├── payload.config.ts          # конфігурація Payload
-└── docs/
-    ├── deploy.md              # операційний посібник
-    └── future-work.md         # наступні задачі
+│   │   ├── server-cache.ts         # TTL-кеш + інвалідація
+│   │   ├── icon-registry.ts        # Легкий реєстр lucide-іконок
+│   │   ├── hero-buttons.ts         # Хелпер кастомізованих кнопок героблока
+│   │   ├── card-grid-merge.ts      # Об’єднання карток і режим акордеона
+│   │   ├── news-import.ts          # Імпорт .docx / .pdf / .pptx (3-рівневий рендер слайдів)
+│   │   ├── get-navigation.ts       # Завантаження хедера (бренд + меню)
+│   │   ├── get-footer.ts           # Завантаження футера
+│   │   ├── payload-news.ts         # Запити новин (із фільтром за тегом)
+│   │   ├── payload-courses.ts      # Запити курсів
+│   │   └── pages.ts                # Запити сторінок + dynamicData
+│   └── scripts/migration/          # Історичні скрипти міграції даних
+├── services/files-api/             # Express API для legacy /api/articles/:id/file
+├── data/                           # SQLite БД та uploads (у .gitignore)
+├── next.config.ts                  # AVIF/WebP, compress, optimizePackageImports
+├── payload.config.ts               # Конфігурація PayloadCMS (з підключеним sharp)
+├── docker-compose.yml              # Опційний Docker Compose стек
+└── Dockerfile
 ```
 
 ---
 
 ## Змінні середовища
 
-### `.env.local` (локалка)
+Див. [`.env.example`](./.env.example) та [`.env.production.example`](./.env.production.example).
 
 | Змінна | Приклад | Опис |
 |---|---|---|
-| `PAYLOAD_SECRET` | `<random hex>` | Секрет Payload (для cookie signing). Обов'язково. |
-| `DATABASE_URI` | `file:./data/payload/cms.sqlite` | Шлях до Payload SQLite. |
-| `UPLOAD_MODE` | `local` | Якщо `local` — роут `/uploads/[...path]` віддає з диска. |
-| `UPLOADS_DIR` | `$PWD/data/uploads` | Корінь uploads (для роуту + для Payload `staticDir`). |
-| `MYSQL_HOST` / `_PORT` / `_USER` / `_PASSWORD` / `_DATABASE` | — | Лише для legacy HTML-сторінок (`/article/:id` фолбек). Не обов'язкові якщо не тестуєш HTML-articles. |
-| `FILES_API_URL` | `http://204.168.161.68` | Для `lib/files-url.ts`; SSR-fetch старих файлів. |
-
-### `.env.production` (на сервері)
-
-Див. [`.env.production.example`](./.env.production.example). Ключові:
-
-- `PAYLOAD_SECRET`, `DATABASE_URI=file:/app/data/payload/cms.sqlite` — Payload.
-- `UPLOADS_DIR=/var/www/uploads` — спільний bind-mount між next і nginx.
-- `MYSQL_*` — для legacy `articles_v2` та `news_v2`.
-- `FILES_API_URL=http://files-api:3001` — SSR з контейнера через docker-мережу.
-- `NEXT_PUBLIC_FILES_API_URL=http://204.168.161.68` — браузер через nginx.
-- `FILES_API_UPLOAD_TOKEN`, `CORS_ORIGINS` — для files-api.
-
-> **Важливо:** `NEXT_PUBLIC_*` запікаються у клієнтський бандл під час `next build`. Зміна потребує перебілду образу.
+| `PAYLOAD_SECRET` | `<random secret>` | Секрет Payload для підпису сесій (обов’язково). |
+| `DATABASE_URI` | `file:./data/payload/cms.sqlite` | Шлях до файлу SQLite. |
+| `UPLOAD_MODE` | `local` | Локальна роздача файлів із `UPLOADS_DIR`. |
+| `UPLOADS_DIR` | `./data/uploads` | Каталог завантажених файлів і зображень. |
+| `MYSQL_*` | — | Опційно, лише для legacy HTML-сторінок (`/article/:id`). |
+| `FILES_API_URL` | — | Опційно, для legacy `/api/articles/:id/file`. |
 
 ---
 
@@ -279,152 +291,109 @@ aviation-college/
 
 | Команда | Що робить |
 |---|---|
-| `npm run dev` | Dev-сервер на :3000 з HMR. Payload автоматично пушить схему в SQLite. |
-| `npm run build` | Прод-білд (Turbopack). |
-| `npm start` | Прод-сервер на :3000. Schema push **вимкнено** у prod-режимі. |
-| `npm run lint` | ESLint. |
-
-### Міграційні скрипти
-
-```bash
-# News (idempotent, ~3:30 для повного прогону)
-node --env-file=.env.local node_modules/.bin/tsx src/scripts/migration/migrate-news.ts
-
-# Articles PDF → Documents (idempotent, ~1:30 для 5178 PDF)
-node --env-file=.env.local node_modules/.bin/tsx src/scripts/migration/migrate-articles.ts
-
-# Env vars: MIGRATION_LIMIT=N, MIGRATION_IDS=1,2,3, MIGRATION_DRY_RUN=1
-```
-
-Більше деталей у [`docs/deploy.md`](docs/deploy.md) та [`docs/future-work.md`](docs/future-work.md).
+| `npm run dev` | Запуск dev-сервера на `:3000`. |
+| `npm run build` | Production-білд Next.js. |
+| `npm run start` | Запуск production-сервера (`next start`). |
+| `npm run lint` | Перевірка ESLint. |
+| `node scripts/sync-sqlite-schema.mjs` | Ідемпотентне створення/оновлення таблиць і колонок у SQLite. |
+| `node node_modules/typescript/bin/tsc --noEmit` | Перевірка типів TypeScript. |
 
 ---
 
 ## Робота з адміністрування сайту
 
-> Цей розділ — для контент-редакторів. Не потрібно знати код: увесь контент сайту редагується у візуальній адмінці **PayloadCMS**.
+> Цей розділ — для контент-редакторів і адміністраторів. Весь контент редагується без коду.
 
 ### Як зайти в адмінку
 
-1. Відкрийте **`/admin`** (на проді — `http://204.168.161.68/admin`, локально — <http://localhost:3000/admin>).
-2. Введіть email і пароль вашого облікового запису.
-3. Перший обліковий запис створюється автоматично при першому відкритті `/admin` на новій базі. Наступних редакторів додає адміністратор у розділі **Користувачі** (див. нижче).
+1. Відкрийте **`/admin`** (на сайті — `https://coleggeee.duckdns.org/admin`, локально — `http://localhost:3000/admin`).
+2. Увійдіть за email і паролем.
+3. Після входу на всіх сторінках сайту знизу з’явиться **панель адміністратора** (кнопки редагування сторінки, хедера, футера, новин, створення/видалення сторінок).
 
-> 🔒 Кожна зміна зберігається одразу в базі й одразу видима на сайті — окремого «Опублікувати» немає. Зберігаючи запис, перевіряйте, що заповнили все правильно.
+### Візуальний конструктор сторінок (`?edit=true`)
 
-### Що де редагується
+Натисніть **«Редагувати на сторінці»** у нижній панелі (або додайте `?edit=true` до URL). У режимі редагування доступно:
 
-Ліворуч в адмінці — список колекцій. Кожна відповідає за свій блок сайту:
+- **Додати блок** у будь-якому місці сторінки, переміщувати (`↑` / `↓`), дублювати або видаляти.
+- **Героблок (банер):** завантаження кількох фонових фото (циклічне слайдшоу з налаштуванням інтервалу), **додавання будь-якої кількості кнопок** (текст, посилання, стиль, колір, розмір, іконка, порядок) та **довільна кількість нижніх плашок**.
+- **Сітка карток:** вибір іконки (список за алфавітом), **об’єднання сусідніх карток кнопкою 🔗**, окремий чекбокс **акордеона** для кожної картки з можливістю додавати всередину файли, новини або записи.
+- **Текстовий блок:** виділення тексту (`B`, `I`, `U`), марковані та нумеровані списки.
+- **Таблиці та кнопки:** зручне редагування таблиць із налаштуванням ширини колонок і блоків кнопок із посиланнями.
+- **Новини бібліотеки:** окремий блок у виборі блоків, який автоматично виводить новини з тегом `бібліотека`.
+- **Видалення сторінки:** кнопка **«Видалити»** у панелі адміністратора або конструкторі (головну `home` видалити не можна).
 
-| Колекція | Що це на сайті | Типова дія |
-|---|---|---|
-| **Новини** | стрічка `/news` та сторінки новин | додати/відредагувати новину |
-| **Документи** | PDF-файли на `/documents/:id` | завантажити новий PDF, змінити назву/категорію |
-| **Освітні програми** | картки курсів і Part-147 | оновити опис спеціальності, код, форму навчання |
-| **Сторінки** | контентні сторінки (page-builder) | зібрати сторінку з блоків |
-| **Бібліотеки документів** + **Пункти бібліотеки** | деревоподібні переліки документів | побудувати папки/підпункти зі списком PDF |
-| **Медіа** | зображення (для новин, сторінок) | завантажити картинку з alt-текстом |
-| **Користувачі** | доступ до самої адмінки | додати/прибрати редактора |
+### Налаштування хедера та футера
 
-> 🌐 Сайт двомовний (**uk / en**). Угорі форми запису є перемикач локалі — текстові поля зберігаються окремо для кожної мови. Заповнюйте українську, а за потреби перемкніться на English і додайте переклад.
+- **Хедер** — кнопка в панелі адміністратора відкриває вікно **«Налаштування хедера»**: зміна **логотипа** (завантаження фото / URL / скидання), **назви**, **підпису** та перетягування пунктів меню (drag-and-drop) із живим попереднім переглядом.
+- **Футер** — кнопка редагування футера дозволяє оновити контакти, посилання, соцмережі та текст копірайту.
 
-### Додати / відредагувати новину
+### Новини та «Новини бібліотеки»
 
-1. **Новини → Create New** (або відкрийте наявну зі списку).
-2. Заповніть:
-   - **Заголовок** — обов'язково.
-   - **Slug** — частина URL; латиницею, без пробілів (напр. `den-vidkrytykh-dverei`). Має бути унікальним.
-   - **Короткий опис** — текст для картки у стрічці й для прев'ю в соцмережах.
-   - **Дата публікації** — за нею сортується стрічка.
-   - **Головне зображення** — обкладинка картки й сторінки (виберіть із **Медіа** або завантажте нове).
-   - **Теги** — за бажанням.
-3. **Контент** — тіло новини збирається з блоків (кнопка **Add Block**):
-   - **Абзац** — форматований текст;
-   - **Заголовок** — підзаголовки всередині статті;
-   - **Зображення** / **Галерея** — картинки;
-   - **YouTube** — вбудоване відео за посиланням;
-   - **Список посилань** — блок із покликаннями на документи/сторінки.
-   Блоки можна перетягувати, щоб змінити порядок.
-4. **Save**.
+Новини можна створювати та редагувати як у **`/admin` → Новини**, так і через **візуальний редактор новин**:
 
-### Завантажити документ (PDF)
+- **Імпорт файлів:** `.docx`, `.pdf` або презентацій `.pptx` (автоматично конвертуються в картинки слайдів із збереженням шарів).
+- **Галочка «Дублювати в «Новини бібліотеки»»:**
+  - В **`/admin`** знаходиться одразу під розділом **«Теги»**.
+  - У **візуальному редакторі новин** — під полем «Теги (через кому)».
+  - При ввімкненні автоматично додається тег `бібліотека`, і новина з’являється одночасно в загальній стрічці та в блоці **«Новини бібліотеки»**.
+- Підтримуються таблиці з шириною колонок, кнопки з посиланнями, форматування тексту, галереї та YouTube-відео.
 
-1. **Документи → Create New**.
-2. **Назва** — як документ називатиметься на сайті.
-3. **Файл** — перетягніть PDF (зберігається в `data/uploads/payload/documents/`).
-4. **Категорії** — оберіть одну або кілька; за ними документ потрапляє у відповідні розділи.
-5. **Дата публікації** — обов'язково.
-6. **Save**. Документ доступний за `/documents/:id`.
+### Документи (PDF) та користувачі
 
-> Поле **Legacy ID** заповнене лише в мігрованих зі старого сайту записах — не чіпайте його вручну; воно забезпечує редиректи зі старих `/article/:id`.
-
-### Освітні програми (курси)
-
-**Освітні програми → Create New**. Ключові поля: **Назва спеціальності**, **Код**, **Рівень освіти** (фаховий молодший бакалавр / бакалавр), **Форми навчання** (денна / заочна), **Напрямок** (IT, енергетика, авіація, телеком, менеджмент). Поле **Порядок сортування** визначає, в якому порядку картки йдуть у списку.
-
-### Бібліотеки документів (дерево з папок)
-
-Для великих переліків PDF (нормативка, розклади тощо) використовуйте пару колекцій:
-
-1. **Бібліотеки документів** — створіть саму бібліотеку (заголовок + slug).
-2. **Пункти бібліотеки** — додавайте пункти:
-   - позначте **Папка**, якщо це папка з вкладеними пунктами;
-   - **Бібліотека** — до якої належить пункт;
-   - **Батьківська папка** — щоб покласти пункт усередину іншої папки;
-   - **Документ** або **Зовнішня URL** — куди веде кінцевий пункт;
-   - **Порядок** — сортування в межах папки.
-
-### Керування редакторами
-
-**Користувачі → Create New** — вкажіть **Ім'я**, email і пароль. Щоб забрати доступ — видаліть користувача. Пароль редактор може змінити у своєму профілі (іконка вгорі праворуч).
-
-### Поради й застереження
-
-- **Slug не міняйте без потреби** — зміна ламає наявні посилання на сторінку/новину.
-- **Видалення незворотнє** — видалений запис зникає з сайту одразу. Якщо треба лише сховати — краще зверніться до розробника.
-- **Зображення — тільки через Медіа**: спочатку завантажте картинку в **Медіа** з осмисленим **alt-текстом**, тоді підключайте її в новині/сторінці.
-- **Резервні копії** робляться автоматично під час деплою (дамп SQLite), але звичайні правки контенту не «відкатуються» самі — будьте уважні при масових змінах.
-
-Технічні деталі колекцій — у `src/collections/*.ts`. Як зняти локальну копію бойових даних для тестів — див. [Підтягнути реальні дані з прода](#підтягнути-реальні-дані-з-прода).
+- **Документи:** **Документи → Create New** (назва, PDF-файл, категорії, дата публікації). Поле **Legacy ID** не змінюйте вручну — воно забезпечує редиректи зі старих посилань `/article/:id`.
+- **Користувачі:** **Користувачі → Create New** для додавання нових редакторів.
 
 ---
 
-## Деплой
+## Деплой (AWS EC2 + GitHub Actions)
 
-Прод-стек живе на Hetzner KVM (Helsinki), IP **`204.168.161.68`**, ssh-alias `aviation`.
+Прод-сайт працює на **AWS EC2 (Ubuntu)** за адресою **`https://coleggeee.duckdns.org`** (HTTPS через **Caddy**, процес додатку керується через **PM2** під ім’ям `college-site`).
 
-```bash
-# З локального репо:
-./scripts/deploy.sh                  # бекап SQLite + git pull + ребілд + рестарт nginx + health-check
-./scripts/deploy.sh feature-branch   # вказати конкретну гілку
-```
+Кожен `git push` у гілку `main` автоматично запускає workflow [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml):
 
-Деталі команд, layout-у і Etap 4 (домен+SSL) — у [`docs/deploy.md`](docs/deploy.md).
+1. Checkout коду та встановлення Node.js 22 на раннері GitHub (7 GB RAM — щоб не перевантажувати пам’ять сервера).
+2. `npm ci` та `npm run build` із формуванням архіву `next-build.tar.gz`.
+3. Завантаження готового `.next` на AWS EC2 через SCP (`appleboy/scp-action`).
+4. Підключення по SSH (`appleboy/ssh-action`):
+   - `git pull origin main`
+   - `npm install`
+   - розпакування свіжої `.next`
+   - `node scripts/sync-sqlite-schema.mjs` (автоматичне додавання нових таблиць/колонок у БД)
+   - `pm2 restart college-site` + `pm2 save`.
+
+**Необхідні GitHub Secrets** (Settings → Secrets and variables → Actions):
+- `EC2_HOST` — публічний IP або домен EC2
+- `EC2_USER` — SSH-користувач (напр. `ubuntu`)
+- `EC2_SSH_KEY` — приватний SSH-ключ для підключення до інстансу
+
+> [!NOTE]
+> У репозиторії також збережено `docker-compose.yml` і `Dockerfile` для альтернативного Docker-запуску (nginx + mysql + files-api).
 
 ---
 
-## Статус і наступні роботи
+## Статус проєкту
 
 | Етап | Стан |
 |---|---|
-| Міграція БД зі старого сервера | ✅ |
-| Docker compose стек (next + mysql + nginx + files-api) | ✅ |
-| PayloadCMS embedded на проді | ✅ |
-| Міграція новин 1268 → Payload | ✅ |
-| Міграція статей-PDF 5178 → Payload Documents | ✅ |
-| `/article/:id` → redirect на `/documents/:newId` | ✅ |
-| Legacy HTML-статті (1328) — рішення | ⏳ deferred |
-| `/api/articles/:id/file` — старі покликання у статичних сторінках | ⏳ |
-| Видалення `data/uploads/articles/*.pdf` після cutover | ⏳ |
-| Дроп таблиці `news_v2` (orphan) | ⏳ |
-| Перехід зі schema-push трюку на `payload migrate` | ⏳ |
-| Домен + SSL (Let's Encrypt, Etap 4) | ⏳ in progress |
-| Оновлення `multer@1.x` (CVE) | ⏳ todo |
-
-Повний перелік з обґрунтуваннями — у [`docs/future-work.md`](docs/future-work.md).
+| Next.js 16 + PayloadCMS 3.84 + SQLite | ✅ |
+| Домен + HTTPS (Caddy + DuckDNS) | ✅ |
+| CI/CD GitHub Actions → AWS EC2 (PM2) | ✅ |
+| Автосинхронізація схеми SQLite (`sync-sqlite-schema.mjs`) | ✅ |
+| Візуальний конструктор сторінок (`?edit=true`) | ✅ |
+| Героблок зі слайдшоу, кастомними кнопками та плашками | ✅ |
+| Сітка карток (іконки, об’єднання 🔗, акордеон) | ✅ |
+| Таблиці (з шириною колонок) та кнопки для сторінок і новин | ✅ |
+| Інформаційні картки + плавна поява блоків по сайту | ✅ |
+| Редагування логотипа, назви та підпису в хедері | ✅ |
+| Блок «Новини бібліотеки» + галочка дублювання в адмінці й редакторі | ✅ |
+| Оновлений 3-рівневий рендер `.pptx` (з XML-композитором по шарах) | ✅ |
+| Оптимізація продуктивності (кеш, реєстр іконок, lazy-load, `sharp`, AVIF/WebP) | ✅ |
+| Видалення шкідливих файлів `init` та очищення конфігів | ✅ |
+| Мобільна адаптація та перегляд PDF | ✅ |
+| Вирівняна сітка відступів і повна ширина карток | ✅ |
 
 ---
 
 <div align="center">
-  <sub>Built with care — Next.js 16 · React 19 · PayloadCMS 3 · TypeScript 5 · Docker</sub>
+  <sub>Built with care — Next.js 16 · React 19 · PayloadCMS 3 · TypeScript 5 · Caddy · AWS EC2</sub>
 </div>
