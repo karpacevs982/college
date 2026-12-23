@@ -2164,7 +2164,7 @@ function CardGridBlock({
     if (isBand) {
         return (
             <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
-                <div className="container mx-auto max-w-7xl px-4 sm:px-6">{content}</div>
+                <div className="container mx-auto px-4 sm:px-6">{content}</div>
             </section>
         )
     }
@@ -2645,7 +2645,7 @@ function InfoCardsBlock({
     if (isBand) {
         return (
             <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
-                <div className="container mx-auto max-w-7xl px-4 sm:px-6">{inner}</div>
+                <div className="container mx-auto px-4 sm:px-6">{inner}</div>
             </section>
         )
     }
@@ -3003,7 +3003,7 @@ export function BlocksRenderer({
 
                 return (
                     <section key={`prose-${gIdx}`} className="py-10 md:py-14">
-                        <div className="container mx-auto max-w-7xl space-y-6 px-4 sm:px-6">
+                        <div className="container mx-auto space-y-6 px-4 sm:px-6">
                             {group.items.map(({ block, index }) =>
                                 renderSingleBlock(block, `${block.blockType}-${index}`, {
                                     linkLists,
