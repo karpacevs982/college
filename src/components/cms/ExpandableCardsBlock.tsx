@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import * as LucideIcons from 'lucide-react'
-import { Pencil, Plus, type LucideIcon } from 'lucide-react'
+import { Folder, Pencil, Plus } from 'lucide-react'
+
+import { getIconByName } from '@/lib/icon-registry'
 
 import { ExpandableCard } from '@/components/common/ExpandableNavigation/ExpandableCard'
 import { SingleLinkCard } from '@/components/common/ExpandableNavigation/SingleLinkCard'
@@ -17,9 +18,7 @@ export type ExpandableCategoryItem = {
 }
 
 function resolveIcon(name?: string) {
-    const Icon =
-        (name && (LucideIcons as unknown as Record<string, LucideIcon>)[name]) ||
-        LucideIcons.Folder
+    const Icon = getIconByName(name, Folder) ?? Folder
     return <Icon className="h-5 w-5" />
 }
 

@@ -1,14 +1,20 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import dynamic from 'next/dynamic'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { ChevronRight, Home } from 'lucide-react'
 
 import { BlocksRenderer, isFullWidthBlock } from '@/components/news/BlocksRenderer'
-import { LivePreviewListener } from '@/components/common/LivePreviewListener'
-import { VisualPageBuilder } from '@/components/cms/visual-builder/VisualPageBuilder'
 import { getPageBySlug, type PageData } from '@/lib/pages'
+
+const LivePreviewListener = dynamic(() =>
+    import('@/components/common/LivePreviewListener').then((m) => m.LivePreviewListener),
+)
+const VisualPageBuilder = dynamic(() =>
+    import('@/components/cms/visual-builder/VisualPageBuilder').then((m) => m.VisualPageBuilder),
+)
 
 export async function isAuthenticatedAdmin(): Promise<boolean> {
     try {

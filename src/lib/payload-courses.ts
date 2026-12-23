@@ -1,5 +1,6 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { cachedServerQuery } from './server-cache'
 import type {
     CourseCardData,
     CourseCategory,
@@ -63,14 +64,16 @@ function toDetail(doc: Course): CourseDetailData {
 }
 
 export async function getPayloadCourses(): Promise<CourseCardData[]> {
-    const payload = await getPayload({ config })
-    const res = await payload.find({
-        collection: 'courses',
-        sort: 'order',
-        limit: 100,
-        depth: 0,
+    return cachedServerQuery('courses:all', 60_000, async () => {
+        const payload = await getPayload({ config })
+        const res = await payload.find({
+            collection: 'courses',
+            sort: 'order',
+            limit: 100,
+            depth: 0,
+        })
+        return (res.docs as unknown as Course[]).map(toCard)
     })
-    return (res.docs as unknown as Course[]).map(toCard)
 }
 
 export async function getPayloadCourseBySlug(slug: string): Promise<CourseDetailData | null> {

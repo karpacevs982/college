@@ -4,6 +4,7 @@ import config from '@payload-config'
 
 import type { FooterData, FooterLinkItem, FooterSocialItem, SocialPlatform } from '@/lib/footer-types'
 import { getFooter } from '@/lib/get-footer'
+import { invalidateServerCache } from '@/lib/server-cache'
 
 export const dynamic = 'force-dynamic'
 
@@ -80,6 +81,7 @@ export async function PUT(req: NextRequest) {
             },
         })
 
+        invalidateServerCache('footer:')
         return NextResponse.json({ ok: true })
     } catch (err) {
         console.error('[PUT /api/page-builder/footer]', err)

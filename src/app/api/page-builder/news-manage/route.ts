@@ -6,6 +6,7 @@ import {
     mapPayloadNewsToEditable,
     type EditableNewsBlock,
 } from '@/lib/news-editor-types'
+import { invalidateServerCache } from '@/lib/server-cache'
 
 export const dynamic = 'force-dynamic'
 
@@ -267,6 +268,7 @@ export async function POST(req: NextRequest) {
             draft: true,
         })
 
+        invalidateServerCache('page:')
         return NextResponse.json({
             ok: true,
             item: mapPayloadNewsToEditable(fullDoc as unknown as Record<string, unknown>),
@@ -333,6 +335,7 @@ export async function PUT(req: NextRequest) {
             draft: true,
         })
 
+        invalidateServerCache('page:')
         return NextResponse.json({
             ok: true,
             item: mapPayloadNewsToEditable(fullDoc as unknown as Record<string, unknown>),
@@ -366,6 +369,7 @@ export async function DELETE(req: NextRequest) {
         }
 
         await payload.delete({ collection: 'news', id })
+        invalidateServerCache('page:')
         return NextResponse.json({ ok: true })
     } catch (err) {
         console.error('[DELETE /api/page-builder/news-manage]', err)

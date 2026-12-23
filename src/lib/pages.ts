@@ -7,6 +7,7 @@ import { getLinkListById, type LinkList } from './link-lists'
 import { normalizePageSlug, pageSlugToHref } from './page-slug'
 import { getPayloadCourses } from './payload-courses'
 import { getPayloadNewsList } from './payload-news'
+import { cachedServerQuery } from './server-cache'
 import type { CourseCardData } from '@/types/courses'
 
 type MediaObject = { url?: string; alt?: string; width?: number; height?: number }
@@ -90,79 +91,84 @@ export async function getPageBySlug(
     if (!slug) return null
 
     const isDraft = opts.draft ?? false
-    const payload = await getPayload({ config })
-    const res = await payload.find({
-        collection: 'articles',
-        where: isDraft
-            ? { slug: { equals: slug } }
-            : {
-                  and: [
-                      { slug: { equals: slug } },
-                      { _status: { equals: 'published' } },
-                  ],
-              },
-        limit: 1,
-        depth: 2,
-        draft: isDraft,
-    })
-    const raw = res.docs[0] as unknown as RawPage | undefined
-    if (!raw) return null
+    const loader = async (): Promise<PageData | null> => {
+        const payload = await getPayload({ config })
+        const res = await payload.find({
+            collection: 'articles',
+            where: isDraft
+                ? { slug: { equals: slug } }
+                : {
+                      and: [
+                          { slug: { equals: slug } },
+                          { _status: { equals: 'published' } },
+                      ],
+                  },
+            limit: 1,
+            depth: 2,
+            draft: isDraft,
+        })
+        const raw = res.docs[0] as unknown as RawPage | undefined
+        if (!raw) return null
 
-    const content = raw.content ?? []
+        const content = raw.content ?? []
 
-    // Підвантажуємо резолвлені linkLists для всіх linkListRef-блоків.
-    const linkLists: Record<string, LinkList> = {}
-    const needsCourses = content.some(
-        (b) => b.blockType === 'dynamicShowcase' && b.widget === 'courses',
-    )
-    const newsBlocks = content.filter(
-        (b) => b.blockType === 'dynamicShowcase' && b.widget === 'latestNews',
-    )
-    const maxNewsLimit = newsBlocks.reduce((acc, b) => {
-        const lim = typeof b.limit === 'number' && b.limit > 0 ? b.limit : 4
-        return Math.max(acc, lim)
-    }, 0)
+        // Підвантажуємо резолвлені linkLists для всіх linkListRef-блоків.
+        const linkLists: Record<string, LinkList> = {}
+        const needsCourses = content.some(
+            (b) => b.blockType === 'dynamicShowcase' && b.widget === 'courses',
+        )
+        const newsBlocks = content.filter(
+            (b) => b.blockType === 'dynamicShowcase' && b.widget === 'latestNews',
+        )
+        const maxNewsLimit = newsBlocks.reduce((acc, b) => {
+            const lim = typeof b.limit === 'number' && b.limit > 0 ? b.limit : 4
+            return Math.max(acc, lim)
+        }, 0)
 
-    const dynamicData: PageDynamicData = {}
+        const dynamicData: PageDynamicData = {}
 
-    await Promise.all([
-        ...collectLinkListIds(content).map(async (id) => {
-            const list = await getLinkListById(id)
-            if (list) linkLists[id] = list
-        }),
-        needsCourses
-            ? getPayloadCourses().then((c) => {
-                  dynamicData.courses = c
-              })
-            : Promise.resolve(),
-        maxNewsLimit > 0
-            ? getPayloadNewsList({ limit: maxNewsLimit, offset: 0 }).then((r) => {
-                  dynamicData.latestNews = r.items
-              })
-            : Promise.resolve(),
-    ])
+        await Promise.all([
+            ...collectLinkListIds(content).map(async (id) => {
+                const list = await getLinkListById(id)
+                if (list) linkLists[id] = list
+            }),
+            needsCourses
+                ? getPayloadCourses().then((c) => {
+                      dynamicData.courses = c
+                  })
+                : Promise.resolve(),
+            maxNewsLimit > 0
+                ? getPayloadNewsList({ limit: maxNewsLimit, offset: 0 }).then((r) => {
+                      dynamicData.latestNews = r.items
+                  })
+                : Promise.resolve(),
+        ])
 
-    const cover =
-        raw.coverImage && typeof raw.coverImage === 'object' ? (raw.coverImage as MediaObject) : null
+        const cover =
+            raw.coverImage && typeof raw.coverImage === 'object' ? (raw.coverImage as MediaObject) : null
 
-    const defaultLayout: 'standard' | 'landing' =
-        slug === 'home' ? 'landing' : raw.layoutMode === 'landing' ? 'landing' : 'standard'
+        const defaultLayout: 'standard' | 'landing' =
+            slug === 'home' ? 'landing' : raw.layoutMode === 'landing' ? 'landing' : 'standard'
 
-    return {
-        id: raw.id,
-        slug: raw.slug,
-        title: raw.title,
-        layoutMode: defaultLayout,
-        status: raw._status === 'draft' ? 'draft' : 'published',
-        excerpt: raw.excerpt ?? undefined,
-        coverImage: cover,
-        content,
-        breadcrumbs: buildBreadcrumbs(raw.parent),
-        linkLists,
-        dynamicData,
-        seo: {
-            metaTitle: raw.seo?.metaTitle ?? undefined,
-            metaDescription: raw.seo?.metaDescription ?? undefined,
-        },
+        return {
+            id: raw.id,
+            slug: raw.slug,
+            title: raw.title,
+            layoutMode: defaultLayout,
+            status: raw._status === 'draft' ? 'draft' : 'published',
+            excerpt: raw.excerpt ?? undefined,
+            coverImage: cover,
+            content,
+            breadcrumbs: buildBreadcrumbs(raw.parent),
+            linkLists,
+            dynamicData,
+            seo: {
+                metaTitle: raw.seo?.metaTitle ?? undefined,
+                metaDescription: raw.seo?.metaDescription ?? undefined,
+            },
+        }
     }
+
+    if (isDraft) return loader()
+    return cachedServerQuery(`page:${slug}`, 30_000, loader)
 }

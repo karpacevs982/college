@@ -1,7 +1,7 @@
 'use client'
 
-import * as LucideIcons from 'lucide-react'
-import { Plus, X, type LucideIcon } from 'lucide-react'
+import { Box, Plus, X, type LucideIcon } from 'lucide-react'
+import { getIconByName } from '@/lib/icon-registry'
 import {
     BLOCK_CATEGORIES,
     BLOCK_TEMPLATES,
@@ -9,7 +9,7 @@ import {
 } from './block-templates'
 
 function resolveIcon(name: string): LucideIcon {
-    return (LucideIcons as unknown as Record<string, LucideIcon>)[name] ?? LucideIcons.Box
+    return getIconByName(name, Box) ?? Box
 }
 
 export function BlockPickerModal({

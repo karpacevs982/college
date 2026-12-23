@@ -1,5 +1,6 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
+import sharp from 'sharp'
 import { buildConfig } from 'payload'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { postgresAdapter } from '@payloadcms/db-postgres'
@@ -68,6 +69,7 @@ export default buildConfig({
     collections: [News, Articles, Courses, Documents, Media, DocumentTrees, TreeNodes, LinkLists, Users],
     globals: [Navigation, Footer],
     editor: lexicalEditor({}),
+    sharp,
     db,
     typescript: {
         outputFile: path.resolve(dirname, 'src/payload-types.ts'),

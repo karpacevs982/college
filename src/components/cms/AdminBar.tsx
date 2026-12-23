@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
     ChevronDown,
@@ -20,8 +21,19 @@ import {
 } from 'lucide-react'
 
 import { normalizePageSlug, pageSlugToHref } from '@/lib/page-slug'
-import { HeaderMenuEditor } from './HeaderMenuEditor'
-import { FooterEditorModal } from './FooterEditorModal'
+
+const HeaderMenuEditor = dynamic(
+    () => import('./HeaderMenuEditor').then((m) => m.HeaderMenuEditor),
+    { ssr: false },
+)
+const FooterEditorModal = dynamic(
+    () => import('./FooterEditorModal').then((m) => m.FooterEditorModal),
+    { ssr: false },
+)
+
+// Якщо відвідувач не авторизований як адмін — не спамимо /api/page-builder/status
+// при кожному кліку по навігації або перемиканні вкладки.
+let cachedUnauthSession = false
 
 type StatusResponse = {
     authenticated: boolean
@@ -100,6 +112,7 @@ export function AdminBar() {
 
     const fetchStatus = useCallback(async () => {
         if (inIframe) return
+        if (cachedUnauthSession && !pathname.startsWith('/admin')) return
         try {
             const res = await fetch(`/api/page-builder/status?path=${encodeURIComponent(pathname)}`, {
                 credentials: 'include',
@@ -107,6 +120,7 @@ export function AdminBar() {
             })
             if (!res.ok) return
             const json = (await res.json()) as StatusResponse
+            cachedUnauthSession = !json.authenticated
             setStatus(json)
         } catch {
             // Ігноруємо помилки мережі
@@ -118,6 +132,7 @@ export function AdminBar() {
     }, [fetchStatus, isPreview])
 
     useEffect(() => {
+        if (!status?.authenticated) return
         const onFocus = () => {
             fetchStatus()
         }
@@ -130,7 +145,7 @@ export function AdminBar() {
             window.removeEventListener('focus', onFocus)
             document.removeEventListener('visibilitychange', onVisibility)
         }
-    }, [fetchStatus])
+    }, [fetchStatus, status?.authenticated])
 
     if (inIframe || isVisualEdit || !status || !status.authenticated) return null
 

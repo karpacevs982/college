@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 
 import { normalizePageSlug, pageSlugToHref } from '@/lib/page-slug'
+import { invalidateServerCache } from '@/lib/server-cache'
 
 export const dynamic = 'force-dynamic'
 
@@ -117,6 +118,8 @@ export async function PUT(req: NextRequest) {
             },
         })) as unknown as { id: number | string; slug: string; title: string; _status?: string }
 
+        invalidateServerCache(`page:${updated.slug}`)
+
         return NextResponse.json({
             ok: true,
             id: updated.id,
@@ -177,6 +180,7 @@ export async function DELETE(req: NextRequest) {
         })
 
         const slug = String(existing.slug ?? '').trim()
+        invalidateServerCache(`page:${slug}`)
         const segments = slug.split('/').filter(Boolean)
         const redirectHref =
             segments.length > 1 ? `/${segments.slice(0, -1).join('/')}` : '/'

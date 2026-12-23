@@ -2,13 +2,13 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import * as LucideIcons from 'lucide-react'
 import {
     ArrowUpRight,
     ChevronDown,
     ChevronRight,
     ExternalLink,
     FileText,
+    Folder,
     FolderOpen,
     Pencil,
     Plus,
@@ -17,6 +17,7 @@ import {
     X,
     type LucideIcon,
 } from 'lucide-react'
+import { getIconByName } from '@/lib/icon-registry'
 
 export type SidebarSubLink = {
     label: string
@@ -40,9 +41,8 @@ export type SidebarTabItem = {
     items?: SidebarEntryItem[]
 }
 
-function getIcon(name?: string, fallback: LucideIcon = LucideIcons.Folder): LucideIcon {
-    if (!name) return fallback
-    return (LucideIcons as unknown as Record<string, LucideIcon>)[name] ?? fallback
+function getIcon(name?: string, fallback: LucideIcon = Folder): LucideIcon {
+    return getIconByName(name, fallback) ?? fallback
 }
 
 function isExternalUrl(href: string): boolean {

@@ -19,6 +19,7 @@ export function HeroBackgroundSlideshow({
         if (images.length <= 1) return
         const delayMs = Math.max(2, Number(intervalSec) || 5) * 1000
         const timer = window.setInterval(() => {
+            if (document.hidden) return
             setActiveIdx((prev) => (prev + 1) % images.length)
         }, delayMs)
         return () => window.clearInterval(timer)
@@ -34,6 +35,9 @@ export function HeroBackgroundSlideshow({
                     key={`${im.url}-${idx}`}
                     src={im.url}
                     alt={im.alt || 'Hero'}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    fetchPriority={idx === 0 ? 'high' : 'low'}
                     className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${scaleClass} ${
                         idx === safeIdx ? 'opacity-100' : 'opacity-0'
                     }`}

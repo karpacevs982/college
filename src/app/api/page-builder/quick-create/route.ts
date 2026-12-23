@@ -4,6 +4,7 @@ import config from '@payload-config'
 import * as cheerio from 'cheerio'
 
 import { normalizePageSlug, pageSlugToHref, pathnameToPageSlug } from '@/lib/page-slug'
+import { invalidateServerCache } from '@/lib/server-cache'
 import { instructorsData, instructorsHeaders } from '@/lib/part-147/instructors'
 import { subjectsData, subjectsNotes } from '@/lib/part-147/subjects'
 
@@ -819,6 +820,7 @@ export async function POST(req: NextRequest) {
                 draft: !body.publishNow,
             })
 
+            invalidateServerCache(`page:${String(created.slug)}`)
             return NextResponse.json({
                 id: created.id,
                 slug: created.slug,
@@ -905,6 +907,8 @@ export async function POST(req: NextRequest) {
             }
         }
 
+        invalidateServerCache(`page:${String(created.slug)}`)
+        invalidateServerCache('nav:')
         return NextResponse.json({
             id: created.id,
             slug: created.slug,

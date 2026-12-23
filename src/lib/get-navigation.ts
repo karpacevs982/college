@@ -5,6 +5,7 @@ import config from '@payload-config'
 
 import { links as fallbackLinks } from './navigation'
 import { pageSlugToHref } from './page-slug'
+import { cachedServerQuery } from './server-cache'
 
 export type NavLink = { label: string; href: string }
 
@@ -29,15 +30,17 @@ function resolveHref(item: RawNavItem): string | null {
 // Читає global 'navigation'. Якщо порожній/недоступний — повертає статичний
 // fallback (src/lib/navigation.ts), щоб хедер ніколи не лишився без меню.
 export async function getNavigation(): Promise<NavLink[]> {
-    try {
-        const payload = await getPayload({ config })
-        const nav = await payload.findGlobal({ slug: 'navigation', depth: 1 })
-        const items = (nav?.items as RawNavItem[] | undefined) ?? []
-        const resolved = items
-            .map((it) => ({ label: it.label ?? '', href: resolveHref(it) }))
-            .filter((l): l is NavLink => Boolean(l.label && l.href))
-        return resolved.length > 0 ? resolved : fallbackLinks
-    } catch {
-        return fallbackLinks
-    }
+    return cachedServerQuery('nav:global', 60_000, async () => {
+        try {
+            const payload = await getPayload({ config })
+            const nav = await payload.findGlobal({ slug: 'navigation', depth: 1 })
+            const items = (nav?.items as RawNavItem[] | undefined) ?? []
+            const resolved = items
+                .map((it) => ({ label: it.label ?? '', href: resolveHref(it) }))
+                .filter((l): l is NavLink => Boolean(l.label && l.href))
+            return resolved.length > 0 ? resolved : fallbackLinks
+        } catch {
+            return fallbackLinks
+        }
+    })
 }

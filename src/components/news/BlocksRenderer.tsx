@@ -1,7 +1,6 @@
 import { Suspense } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import * as LucideIcons from 'lucide-react'
 import {
     Info,
     AlertTriangle,
@@ -16,14 +15,18 @@ import {
     Pencil,
     Phone,
     Mail,
+    Plane,
     Plus,
     Quote,
+    ShieldCheck,
     User,
+    Users,
     type LucideIcon,
 } from 'lucide-react'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 
 import { getColorClasses } from '@/lib/cms-colors'
+import { getIconByName } from '@/lib/icon-registry'
 import { groupMergedCards, isCardAccordion, parseCardBullet } from '@/lib/card-grid-merge'
 import type { LinkList, LinkListItem } from '@/lib/link-lists'
 import type { PageDynamicData } from '@/lib/pages'
@@ -329,9 +332,7 @@ function extractYoutubeId(url: string): string | null {
 }
 
 function getLucideIcon(name?: string, fallback?: LucideIcon): LucideIcon | null {
-    if (!name) return fallback ?? null
-    const Icon = (LucideIcons as unknown as Record<string, LucideIcon>)[name]
-    return Icon ?? fallback ?? null
+    return getIconByName(name, fallback)
 }
 
 function isExternal(href: string): boolean {
@@ -574,7 +575,7 @@ function HeroBlock(props: Extract<Block, { blockType: 'hero' }> & { fullBleed?: 
         fullBleed,
     } = props
 
-    const BadgeIcon = getLucideIcon(badgeIcon, LucideIcons.Plane)
+    const BadgeIcon = getLucideIcon(badgeIcon, Plane)
 
     if (variant === 'minimal') {
         const c = getColorClasses(accentColor)
@@ -1218,7 +1219,7 @@ function TestimonialsBlock(props: Extract<Block, { blockType: 'testimonials' }>)
         items,
     } = props
     if (!items || items.length === 0) return null
-    const BadgeIcon = getLucideIcon(badgeIcon, LucideIcons.Users)
+    const BadgeIcon = getLucideIcon(badgeIcon, Users)
 
     return (
         <section className={`${sectionBgClass(background)} py-16 md:py-24`}>
@@ -1287,7 +1288,7 @@ function TestimonialsBlock(props: Extract<Block, { blockType: 'testimonials' }>)
 function PartnersStripBlock(props: Extract<Block, { blockType: 'partnersStrip' }>) {
     const { badgeText = 'Акредитація та партнери', badgeIcon = 'ShieldCheck', items } = props
     if (!items || items.length === 0) return null
-    const BadgeIcon = getLucideIcon(badgeIcon, LucideIcons.ShieldCheck)
+    const BadgeIcon = getLucideIcon(badgeIcon, ShieldCheck)
 
     return (
         <section className="border-t border-border/60 bg-background py-12 md:py-16">
@@ -1352,7 +1353,7 @@ function ContactsSectionBlock(props: Extract<Block, { blockType: 'contactsSectio
                 {departments.length > 0 && (
                     <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
                         {departments.map((dept, idx) => {
-                            const DeptIcon = getLucideIcon(dept.icon, LucideIcons.Users)
+                            const DeptIcon = getLucideIcon(dept.icon, Users)
                             const c = getColorClasses(dept.color)
                             return (
                                 <Card key={idx}>
@@ -2686,7 +2687,7 @@ function InfoBannerBlock({
 
 function LinkListItemCard({ item }: { item: LinkListItem }) {
     const c = getColorClasses(item.color)
-    const Icon = getLucideIcon(item.icon, LucideIcons.FileText)
+    const Icon = getLucideIcon(item.icon, FileText)
     const inner = (
         <>
             {Icon && (

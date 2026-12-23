@@ -4,6 +4,7 @@ import config from '@payload-config'
 
 import { links as fallbackLinks } from '@/lib/navigation'
 import { pageSlugToHref } from '@/lib/page-slug'
+import { invalidateServerCache } from '@/lib/server-cache'
 
 export const dynamic = 'force-dynamic'
 
@@ -89,6 +90,7 @@ export async function PUT(req: NextRequest) {
             },
         })
 
+        invalidateServerCache('nav:')
         return NextResponse.json({ ok: true })
     } catch (err) {
         console.error('[PUT /api/page-builder/navigation]', err)

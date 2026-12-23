@@ -6,6 +6,7 @@ import type { AnyNode } from 'domhandler'
 
 import { plainTextToLexical } from '@/components/cms/visual-builder/block-templates'
 import { normalizePageSlug } from '@/lib/page-slug'
+import { invalidateServerCache } from '@/lib/server-cache'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -657,6 +658,7 @@ export async function POST(req: NextRequest) {
             },
         })
 
+        invalidateServerCache('page:')
         return NextResponse.json({
             ok: true,
             totalFound: discovered.length,

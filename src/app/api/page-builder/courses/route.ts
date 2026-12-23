@@ -3,6 +3,7 @@ import { getPayload, type Payload } from 'payload'
 import config from '@payload-config'
 
 import { getPayloadEditableCourses, mapCourseDocToEditable } from '@/lib/payload-courses'
+import { invalidateServerCache } from '@/lib/server-cache'
 import type { CourseCategory, CourseForm, CourseLevel } from '@/types/courses'
 
 export const dynamic = 'force-dynamic'
@@ -170,6 +171,8 @@ export async function POST(req: NextRequest) {
             },
         })
 
+        invalidateServerCache('courses:')
+        invalidateServerCache('page:')
         return NextResponse.json({
             ok: true,
             course: mapCourseDocToEditable(created as unknown as Record<string, unknown>),
@@ -223,6 +226,8 @@ export async function PUT(req: NextRequest) {
             },
         })
 
+        invalidateServerCache('courses:')
+        invalidateServerCache('page:')
         return NextResponse.json({
             ok: true,
             course: mapCourseDocToEditable(updated as unknown as Record<string, unknown>),
@@ -261,6 +266,8 @@ export async function DELETE(req: NextRequest) {
             id,
         })
 
+        invalidateServerCache('courses:')
+        invalidateServerCache('page:')
         return NextResponse.json({ ok: true })
     } catch (err) {
         console.error('[DELETE /api/page-builder/courses]', err)
