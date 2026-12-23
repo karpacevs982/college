@@ -747,6 +747,43 @@ export function NewsVisualEditor({
                             </div>
                         </div>
 
+                        {(() => {
+                            const isLibTag = (t: string) => /^(бібліотека|библиотека)$/i.test(t.trim())
+                            const parsedTags = tagsInput
+                                .split(',')
+                                .map((t) => t.trim())
+                                .filter(Boolean)
+                            const hasLibTag = parsedTags.some(isLibTag)
+                            const toggleLibraryTag = (checked: boolean) => {
+                                const rest = parsedTags.filter((t) => !isLibTag(t))
+                                const next = checked ? [...rest, 'бібліотека'] : rest
+                                setTagsInput(next.join(', '))
+                            }
+                            return (
+                                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3 transition hover:border-blue-500/60 hover:bg-muted/70">
+                                    <div className="flex items-start gap-3">
+                                        <input
+                                            type="checkbox"
+                                            checked={hasLibTag}
+                                            onChange={(e) => toggleLibraryTag(e.target.checked)}
+                                            className="mt-0.5 h-4 w-4 accent-blue-600"
+                                        />
+                                        <div>
+                                            <div className="text-sm font-semibold">
+                                                Дублювати в «Новини бібліотеки»
+                                            </div>
+                                            <div className="text-xs text-muted-foreground">
+                                                Новина з’явиться і в загальній стрічці новин, і в блоці «Новини бібліотеки».
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span className="shrink-0 rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-sky-300">
+                                        тег: бібліотека
+                                    </span>
+                                </label>
+                            )
+                        })()}
+
                         <div>
                             <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">
                                 Зображення банера

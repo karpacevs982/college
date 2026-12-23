@@ -5199,26 +5199,53 @@ export function BlockEditorDrawer({
                     </div>
                 )
 
-            case 'dynamicShowcase':
+            case 'dynamicShowcase': {
+                const w = str('widget') || 'courses'
+                const isNewsWidget = w === 'latestNews' || w === 'libraryNews'
                 return (
                     <div className="space-y-4">
                         <Field label="Тип вітрини">
                             <select
-                                value={str('widget') || 'courses'}
-                                onChange={(e) => set({ widget: e.target.value })}
+                                value={w}
+                                onChange={(e) => {
+                                    const nextWidget = e.target.value
+                                    const patch: Record<string, unknown> = { widget: nextWidget }
+                                    if (nextWidget === 'libraryNews') {
+                                        const curTitle = str('title').trim()
+                                        if (!curTitle || curTitle === 'Останні новини') {
+                                            patch.title = 'Новини бібліотеки'
+                                        }
+                                        const curBadge = str('badgeText').trim()
+                                        if (!curBadge || curBadge === 'Події коледжу') {
+                                            patch.badgeText = 'Бібліотека'
+                                        }
+                                    }
+                                    set(patch)
+                                }}
                                 className={inputCls}
                             >
                                 <option value="courses">Каталог спеціальностей та курсів</option>
                                 <option value="latestNews">Останні новини коледжу</option>
+                                <option value="libraryNews">Новини бібліотеки (тег «бібліотека»)</option>
                             </select>
                         </Field>
-                        {str('widget') === 'latestNews' && (
+                        {isNewsWidget && (
                             <>
+                                <Field label="Бейдж над заголовком">
+                                    <input
+                                        type="text"
+                                        value={str('badgeText')}
+                                        onChange={(e) => set({ badgeText: e.target.value })}
+                                        placeholder={w === 'libraryNews' ? 'Бібліотека' : 'Події коледжу'}
+                                        className={inputCls}
+                                    />
+                                </Field>
                                 <Field label="Заголовок">
                                     <input
                                         type="text"
                                         value={str('title')}
                                         onChange={(e) => set({ title: e.target.value })}
+                                        placeholder={w === 'libraryNews' ? 'Новини бібліотеки' : 'Останні новини'}
                                         className={inputCls}
                                     />
                                 </Field>
@@ -5227,15 +5254,36 @@ export function BlockEditorDrawer({
                                         type="number"
                                         min={1}
                                         max={12}
-                                        value={typeof block.limit === 'number' ? block.limit : 4}
+                                        value={typeof block.limit === 'number' ? block.limit : w === 'libraryNews' ? 6 : 4}
                                         onChange={(e) => set({ limit: Number(e.target.value) || 4 })}
                                         className={inputCls}
                                     />
                                 </Field>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <Field label="Кнопка — текст">
+                                        <input
+                                            type="text"
+                                            value={str('ctaLabel')}
+                                            onChange={(e) => set({ ctaLabel: e.target.value })}
+                                            placeholder="Всі новини"
+                                            className={inputCls}
+                                        />
+                                    </Field>
+                                    <Field label="Кнопка — посилання">
+                                        <input
+                                            type="text"
+                                            value={str('ctaHref')}
+                                            onChange={(e) => set({ ctaHref: e.target.value })}
+                                            placeholder="/news"
+                                            className={inputCls}
+                                        />
+                                    </Field>
+                                </div>
                             </>
                         )}
                     </div>
                 )
+            }
 
             case 'testimonials': {
                 const items = arr<{ name: string; role?: string; quote: string; color?: string }>('items')

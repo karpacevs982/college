@@ -230,7 +230,7 @@ type Block =
       }
     | {
           blockType: 'dynamicShowcase'
-          widget: 'courses' | 'latestNews'
+          widget: 'courses' | 'latestNews' | 'libraryNews'
           background?: 'default' | 'muted' | 'transparent'
           badgeText?: string
           title?: string
@@ -1436,10 +1436,18 @@ function DynamicShowcaseBlock({
         )
     }
 
-    const limit = typeof block.limit === 'number' && block.limit > 0 ? block.limit : 4
-    const news = (dynamicData?.latestNews ?? []).slice(0, limit)
-    const badgeText = block.badgeText ?? 'Події коледжу'
-    const title = block.title ?? 'Останні новини'
+    const isLibrary = block.widget === 'libraryNews'
+    const limit =
+        typeof block.limit === 'number' && block.limit > 0
+            ? block.limit
+            : isLibrary
+              ? 6
+              : 4
+    const news = (
+        isLibrary ? (dynamicData?.libraryNews ?? []) : (dynamicData?.latestNews ?? [])
+    ).slice(0, limit)
+    const badgeText = block.badgeText ?? (isLibrary ? 'Бібліотека' : 'Події коледжу')
+    const title = block.title ?? (isLibrary ? 'Новини бібліотеки' : 'Останні новини')
     const ctaLabel = block.ctaLabel ?? 'Всі новини'
     const ctaHref = block.ctaHref ?? '/news'
 
@@ -1471,7 +1479,9 @@ function DynamicShowcaseBlock({
                     </div>
                 ) : (
                     <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-10 text-center text-sm text-muted-foreground">
-                        Новини з&apos;являться найближчим часом.
+                        {isLibrary
+                            ? 'Поки що немає новин із тегом «бібліотека».'
+                            : "Новини з'являться найближчим часом."}
                     </div>
                 )}
             </div>

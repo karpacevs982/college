@@ -726,6 +726,23 @@ export const BLOCK_TEMPLATES: BlockTemplate[] = [
         }),
     },
     {
+        blockType: 'dynamicShowcase',
+        label: 'Новини бібліотеки',
+        description: 'Автоматично відображає новини з тегом «бібліотека»',
+        icon: 'BookOpen',
+        category: 'dynamic',
+        createDefault: () => ({
+            blockType: 'dynamicShowcase',
+            widget: 'libraryNews',
+            background: 'muted',
+            badgeText: 'Бібліотека',
+            title: 'Новини бібліотеки',
+            ctaLabel: 'Всі новини',
+            ctaHref: '/news',
+            limit: 6,
+        }),
+    },
+    {
         blockType: 'testimonials',
         label: 'Відгуки випускників',
         description: 'Картки з історіями успіху студентів та випускників',

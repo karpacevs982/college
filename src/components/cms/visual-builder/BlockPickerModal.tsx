@@ -61,7 +61,7 @@ export function BlockPickerModal({
                                         const Icon = resolveIcon(tpl.icon)
                                         return (
                                             <button
-                                                key={tpl.blockType}
+                                                key={`${tpl.blockType}-${tpl.label}`}
                                                 type="button"
                                                 onClick={() => onSelect(tpl)}
                                                 className="group flex cursor-pointer items-start gap-3.5 rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-left transition hover:border-blue-500/70 hover:bg-slate-900"

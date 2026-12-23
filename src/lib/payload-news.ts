@@ -183,12 +183,31 @@ export async function getPayloadNewsList(opts: {
     offset?: number
     year?: number
     month?: number
+    tag?: string
 }): Promise<{ items: NewsCardItem[]; total: number }> {
-    const { limit = 10, offset = 0, year, month } = opts
+    const { limit = 10, offset = 0, year, month, tag } = opts
     const payload = await getPayload({ config })
     const where: Where = { _status: { equals: 'published' } }
     const dateFilter = buildDateRangeFilter(year, month)
     if (dateFilter) where.publishedAt = dateFilter
+    const trimmedTag = tag?.trim()
+    if (trimmedTag) {
+        const lower = trimmedTag.toLowerCase()
+        if (lower === 'бібліотека' || lower === 'библиотека') {
+            where['tags.tag'] = {
+                in: [
+                    'бібліотека',
+                    'Бібліотека',
+                    'БІБЛІОТЕКА',
+                    'библиотека',
+                    'Библиотека',
+                    'БИБЛИОТЕКА',
+                ],
+            }
+        } else {
+            where['tags.tag'] = { equals: trimmedTag }
+        }
+    }
 
     const page = Math.floor(offset / limit) + 1
     const res = await payload.find({

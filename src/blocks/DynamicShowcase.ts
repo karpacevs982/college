@@ -21,6 +21,7 @@ export const DynamicShowcase: Block = {
                     options: [
                         { label: 'Каталог спеціальностей та освітніх програм', value: 'courses' },
                         { label: 'Стрічка останніх новин коледжу', value: 'latestNews' },
+                        { label: 'Новини бібліотеки (тег «бібліотека»)', value: 'libraryNews' },
                     ],
                 },
                 {
@@ -41,7 +42,9 @@ export const DynamicShowcase: Block = {
                     label: 'Бейдж над заголовком (для новин)',
                     defaultValue: 'Події коледжу',
                     admin: {
-                        condition: (_, siblingData) => siblingData?.widget === 'latestNews',
+                        condition: (_, siblingData) =>
+                            siblingData?.widget === 'latestNews' ||
+                            siblingData?.widget === 'libraryNews',
                     },
                 },
                 {
@@ -52,7 +55,9 @@ export const DynamicShowcase: Block = {
                     max: 12,
                     label: 'Кількість новин',
                     admin: {
-                        condition: (_, siblingData) => siblingData?.widget === 'latestNews',
+                        condition: (_, siblingData) =>
+                            siblingData?.widget === 'latestNews' ||
+                            siblingData?.widget === 'libraryNews',
                     },
                 },
             ],
@@ -63,7 +68,9 @@ export const DynamicShowcase: Block = {
             label: 'Заголовок секції (для новин)',
             defaultValue: 'Останні новини',
             admin: {
-                condition: (_, siblingData) => siblingData?.widget === 'latestNews',
+                condition: (_, siblingData) =>
+                    siblingData?.widget === 'latestNews' ||
+                    siblingData?.widget === 'libraryNews',
             },
         },
         {
@@ -75,7 +82,9 @@ export const DynamicShowcase: Block = {
                     defaultValue: 'Всі новини',
                     label: 'Кнопка — текст',
                     admin: {
-                        condition: (_, siblingData) => siblingData?.widget === 'latestNews',
+                        condition: (_, siblingData) =>
+                            siblingData?.widget === 'latestNews' ||
+                            siblingData?.widget === 'libraryNews',
                     },
                 },
                 {
@@ -84,7 +93,9 @@ export const DynamicShowcase: Block = {
                     defaultValue: '/news',
                     label: 'Кнопка — посилання',
                     admin: {
-                        condition: (_, siblingData) => siblingData?.widget === 'latestNews',
+                        condition: (_, siblingData) =>
+                            siblingData?.widget === 'latestNews' ||
+                            siblingData?.widget === 'libraryNews',
                     },
                 },
             ],

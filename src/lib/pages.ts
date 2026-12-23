@@ -37,6 +37,7 @@ export type Breadcrumb = { title: string; href: string }
 export type PageDynamicData = {
     courses?: CourseCardData[]
     latestNews?: Awaited<ReturnType<typeof getPayloadNewsList>>['items']
+    libraryNews?: Awaited<ReturnType<typeof getPayloadNewsList>>['items']
 }
 
 export type PageData = {
@@ -125,6 +126,14 @@ export async function getPageBySlug(
             return Math.max(acc, lim)
         }, 0)
 
+        const libraryNewsBlocks = content.filter(
+            (b) => b.blockType === 'dynamicShowcase' && b.widget === 'libraryNews',
+        )
+        const maxLibraryNewsLimit = libraryNewsBlocks.reduce((acc, b) => {
+            const lim = typeof b.limit === 'number' && b.limit > 0 ? b.limit : 6
+            return Math.max(acc, lim)
+        }, 0)
+
         const dynamicData: PageDynamicData = {}
 
         await Promise.all([
@@ -140,6 +149,15 @@ export async function getPageBySlug(
             maxNewsLimit > 0
                 ? getPayloadNewsList({ limit: maxNewsLimit, offset: 0 }).then((r) => {
                       dynamicData.latestNews = r.items
+                  })
+                : Promise.resolve(),
+            maxLibraryNewsLimit > 0
+                ? getPayloadNewsList({
+                      limit: maxLibraryNewsLimit,
+                      offset: 0,
+                      tag: 'бібліотека',
+                  }).then((r) => {
+                      dynamicData.libraryNews = r.items
                   })
                 : Promise.resolve(),
         ])
