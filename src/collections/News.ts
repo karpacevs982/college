@@ -8,6 +8,7 @@ import { ImageBlock } from '../blocks/ImageBlock'
 import { LinkList } from '../blocks/LinkList'
 import { Paragraph } from '../blocks/Paragraph'
 import { Youtube } from '../blocks/Youtube'
+import { invalidateServerCache } from '../lib/server-cache'
 
 function slugify(input: string): string {
     return input
@@ -72,6 +73,43 @@ export const News: CollectionConfig = {
     },
     versions: {
         drafts: true,
+    },
+    hooks: {
+        beforeChange: [
+            ({ data, originalDoc }) => {
+                if (!data || typeof data !== 'object') return data
+                const isLibTag = (t: string) => /^(бібліотека|библиотека)$/i.test(t.trim())
+                const rawTags = Array.isArray(data.tags)
+                    ? (data.tags as Array<{ tag?: string | null }>)
+                    : []
+                const hasLib = rawTags.some((item) => isLibTag(String(item?.tag ?? '')))
+                const prevChecked = Boolean(
+                    (originalDoc as { duplicateToLibrary?: boolean } | undefined)?.duplicateToLibrary,
+                )
+
+                if (data.duplicateToLibrary === true) {
+                    if (!hasLib) {
+                        data.tags = [...rawTags, { tag: 'бібліотека' }]
+                    }
+                } else if (data.duplicateToLibrary === false && prevChecked) {
+                    data.tags = rawTags.filter((item) => !isLibTag(String(item?.tag ?? '')))
+                } else if (data.duplicateToLibrary === undefined && hasLib) {
+                    data.duplicateToLibrary = true
+                }
+
+                return data
+            },
+        ],
+        afterChange: [
+            () => {
+                invalidateServerCache('pages:')
+            },
+        ],
+        afterDelete: [
+            () => {
+                invalidateServerCache('pages:')
+            },
+        ],
     },
     fields: [
         {
@@ -138,6 +176,16 @@ export const News: CollectionConfig = {
                     required: true,
                 },
             ],
+        },
+        {
+            name: 'duplicateToLibrary',
+            type: 'checkbox',
+            defaultValue: false,
+            label: 'Дублювати в «Новини бібліотеки»',
+            admin: {
+                description:
+                    'При збереженні автоматично додається тег «бібліотека» — новина з’явиться і в загальній стрічці, і в блоці «Новини бібліотеки».',
+            },
         },
         {
             name: 'publishedAt',
