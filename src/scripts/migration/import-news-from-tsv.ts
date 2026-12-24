@@ -19,7 +19,7 @@ const DRY_RUN = process.env.MIGRATION_DRY_RUN === '1'
 const EXTRA_TAG = process.env.MIGRATION_EXTRA_TAG?.trim() || ''
 
 function unescapeMysqlField(raw: string | undefined): string | null {
-    if (raw === undefined || raw === '\\N') return null
+    if (raw === undefined || raw === '\\N' || raw === 'NULL') return null
     return raw
         .replace(/\\n/g, '\n')
         .replace(/\\r/g, '\r')
