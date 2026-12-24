@@ -406,18 +406,30 @@ export function AdminBar() {
                             <span>{courseSlug ? 'Редагувати програму' : 'Редагувати курси'}</span>
                         </button>
                     ) : isNewsPage ? (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                window.location.href = `${pathname}?edit=true`
-                            }}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 font-semibold text-white transition hover:bg-blue-500"
-                        >
-                            <Pencil className="h-3.5 w-3.5" />
-                            <span>
-                                {pathname === '/news' ? 'Редагувати новини' : 'Редагувати новину'}
-                            </span>
-                        </button>
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    window.location.href = `${pathname}?edit=true`
+                                }}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 font-semibold text-white transition hover:bg-blue-500"
+                            >
+                                <Pencil className="h-3.5 w-3.5" />
+                                <span>
+                                    {pathname === '/news' ? 'Редагувати новини' : 'Редагувати новину'}
+                                </span>
+                            </button>
+                            <a
+                                href={(() => {
+                                    const m = pathname.match(/^\/news\/(\d+)$/)
+                                    return m ? `/admin/collections/news/${m[1]}` : '/admin/collections/news'
+                                })()}
+                                className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-medium text-slate-300 transition hover:bg-slate-800"
+                                title="Відкрити в PayloadCMS"
+                            >
+                                <span>Payload</span>
+                            </a>
+                        </>
                     ) : isDocumentsPage ? (
                         <a
                             href="/admin/collections/documents"

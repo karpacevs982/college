@@ -8,7 +8,8 @@ import {
     payloadDocToCardItem,
 } from "@/lib/payload-news"
 import { BlocksRenderer } from "@/components/news/BlocksRenderer"
-import { ArrowLeft, Calendar } from "lucide-react"
+import { ArrowLeft, Calendar, ExternalLink, Pencil } from "lucide-react"
+import { mapPayloadNewsToEditable } from "@/lib/news-editor-types"
 import { notFound } from "next/navigation"
 import { NewsCard } from "@/components/common/NewsCard/NewsCard"
 import { ShareButton } from "@/components/news/ShareButton"
@@ -25,16 +26,21 @@ type Props = {
 export default async function NewsDetailPage({ params, searchParams }: Props) {
     const { id } = await params
     const sp = await searchParams
-    const isAdminEdit = sp.edit === 'true' ? await isAuthenticatedAdmin() : false
+    const isAdmin = await isAuthenticatedAdmin()
+    const isAdminEdit = isAdmin && sp.edit === 'true'
 
-    const doc = await getPayloadNewsByIdOrSlug(id, isAdminEdit)
+    const doc = await getPayloadNewsByIdOrSlug(id, isAdmin)
     if (!doc) notFound()
 
     if (isAdminEdit) {
         const allNews = await getPayloadAllEditableNews()
+        const editableDoc = mapPayloadNewsToEditable(doc as unknown as Record<string, unknown>)
+        const initialNews = allNews.some((n) => String(n.id) === String(editableDoc.id))
+            ? allNews
+            : [editableDoc, ...allNews]
         return (
             <NewsVisualEditor
-                initialNews={allNews}
+                initialNews={initialNews}
                 initialEditId={Number((doc as { id: number | string }).id)}
                 returnHref={`/news/${id}`}
             />
@@ -66,17 +72,44 @@ export default async function NewsDetailPage({ params, searchParams }: Props) {
             <section className="py-8">
                 <div className="container max-w-4xl mx-auto">
                     <div className="space-y-6">
-                        <Link href="/news">
-                            <Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground hover:text-foreground">
-                                <ArrowLeft className="h-4 w-4 mr-2" />
-                                До всіх новин
-                            </Button>
-                        </Link>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <Link href="/news">
+                                <Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground hover:text-foreground">
+                                    <ArrowLeft className="h-4 w-4 mr-2" />
+                                    До всіх новин
+                                </Button>
+                            </Link>
+                            {isAdmin && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Link href={`/news/${id}?edit=true`}>
+                                        <Button size="sm" className="bg-blue-600 text-white hover:bg-blue-500">
+                                            <Pencil className="h-4 w-4 mr-1.5" />
+                                            Редагувати новину
+                                        </Button>
+                                    </Link>
+                                    <a href={`/admin/collections/news/${doc.id}`}>
+                                        <Button variant="outline" size="sm">
+                                            <ExternalLink className="h-4 w-4 mr-1.5" />
+                                            В адмінці
+                                        </Button>
+                                    </a>
+                                </div>
+                            )}
+                        </div>
                         <div className="space-y-4">
-                            {tagsLabel && (
-                                <Badge variant="secondary" className="bg-blue-100 text-blue-600">
-                                    {tagsLabel}
-                                </Badge>
+                            {(tagsLabel || (doc as Record<string, unknown>)._status === 'draft') && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {(doc as Record<string, unknown>)._status === 'draft' && (
+                                        <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                                            Чернетка
+                                        </Badge>
+                                    )}
+                                    {tagsLabel && (
+                                        <Badge variant="secondary" className="bg-blue-100 text-blue-600">
+                                            {tagsLabel}
+                                        </Badge>
+                                    )}
+                                </div>
                             )}
                             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
                                 {title}
