@@ -1,5 +1,3 @@
-import 'server-only'
-
 type CacheEntry = {
     value: unknown
     expiresAt: number
