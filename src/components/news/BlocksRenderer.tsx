@@ -30,6 +30,12 @@ import { getIconByName } from '@/lib/icon-registry'
 import { groupMergedCards, isCardAccordion, parseCardBullet } from '@/lib/card-grid-merge'
 import { parseHeroButtons, type HeroButtonColor, type HeroButtonSize, type HeroButtonStyle } from '@/lib/hero-buttons'
 import { normalizeInternalHref } from '@/lib/normalize-internal-href'
+import {
+    parseParagraphSideConfig,
+    type ParagraphSideActionColor,
+    type ParagraphSideActionKind,
+    type ParagraphSideActionStyle,
+} from '@/lib/paragraph-side-actions'
 import type { LinkList, LinkListItem } from '@/lib/link-lists'
 import type { PageDynamicData } from '@/lib/pages'
 import { AnimatedCounter } from '@/components/animated-counter'
@@ -76,7 +82,7 @@ type CardData = {
 }
 
 type Block =
-    | { blockType: 'paragraph'; content: unknown }
+    | { blockType: 'paragraph'; content: unknown; sideActionsData?: string | null }
     | { blockType: 'heading'; text: string; level: 'h2' | 'h3' | 'h4' }
     | { blockType: 'image'; media?: MediaObject | number | string | null; externalUrl?: string; caption?: string }
     | { blockType: 'gallery'; images: Array<{ media?: MediaObject | number | string | null; externalUrl?: string; caption?: string }> }
@@ -429,11 +435,115 @@ export function isFullWidthBlock(b: Block): boolean {
     }
 }
 
-function ParagraphBlock({ content }: { content: unknown }) {
-    if (!content) return null
+const SIDE_ACTION_SOLID_CLS: Record<ParagraphSideActionColor, string> = {
+    blue: 'bg-blue-600 text-white shadow-sm hover:bg-blue-500',
+    emerald: 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-500',
+    amber: 'bg-amber-500 text-slate-950 shadow-sm hover:bg-amber-400',
+    rose: 'bg-rose-600 text-white shadow-sm hover:bg-rose-500',
+    purple: 'bg-purple-600 text-white shadow-sm hover:bg-purple-500',
+    cyan: 'bg-cyan-500 text-slate-950 shadow-sm hover:bg-cyan-400',
+    slate: 'bg-slate-800 text-white shadow-sm hover:bg-slate-700',
+}
+
+const SIDE_ACTION_SOFT_CLS: Record<ParagraphSideActionColor, string> = {
+    blue: 'border border-blue-200/80 bg-blue-50/90 text-blue-700 hover:bg-blue-100 dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-sky-300 dark:hover:bg-blue-900/60',
+    emerald: 'border border-emerald-200/80 bg-emerald-50/90 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60',
+    amber: 'border border-amber-200/80 bg-amber-50/90 text-amber-800 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-900/60',
+    rose: 'border border-rose-200/80 bg-rose-50/90 text-rose-700 hover:bg-rose-100 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-900/60',
+    purple: 'border border-purple-200/80 bg-purple-50/90 text-purple-700 hover:bg-purple-100 dark:border-purple-800/60 dark:bg-purple-950/50 dark:text-purple-300 dark:hover:bg-purple-900/60',
+    cyan: 'border border-cyan-200/80 bg-cyan-50/90 text-cyan-800 hover:bg-cyan-100 dark:border-cyan-800/60 dark:bg-cyan-950/50 dark:text-cyan-300 dark:hover:bg-cyan-900/60',
+    slate: 'border border-border bg-muted/70 text-foreground hover:bg-muted',
+}
+
+const SIDE_ACTION_OUTLINE_CLS: Record<ParagraphSideActionColor, string> = {
+    blue: 'border-2 border-blue-600/80 bg-transparent text-blue-700 hover:bg-blue-50 dark:border-blue-400/70 dark:text-sky-300 dark:hover:bg-blue-950/40',
+    emerald: 'border-2 border-emerald-600/80 bg-transparent text-emerald-700 hover:bg-emerald-50 dark:border-emerald-400/70 dark:text-emerald-300 dark:hover:bg-emerald-950/40',
+    amber: 'border-2 border-amber-500/80 bg-transparent text-amber-700 hover:bg-amber-50 dark:border-amber-400/70 dark:text-amber-300 dark:hover:bg-amber-950/40',
+    rose: 'border-2 border-rose-600/80 bg-transparent text-rose-700 hover:bg-rose-50 dark:border-rose-400/70 dark:text-rose-300 dark:hover:bg-rose-950/40',
+    purple: 'border-2 border-purple-600/80 bg-transparent text-purple-700 hover:bg-purple-50 dark:border-purple-400/70 dark:text-purple-300 dark:hover:bg-purple-950/40',
+    cyan: 'border-2 border-cyan-600/80 bg-transparent text-cyan-700 hover:bg-cyan-50 dark:border-cyan-400/70 dark:text-cyan-300 dark:hover:bg-cyan-950/40',
+    slate: 'border-2 border-border bg-transparent text-foreground hover:bg-muted/60',
+}
+
+function getSideActionIcon(kind: ParagraphSideActionKind): LucideIcon {
+    switch (kind) {
+        case 'document':
+            return FileText
+        case 'news':
+            return Newspaper
+        case 'page':
+            return ArrowRight
+        case 'link':
+            return Link2
+        default:
+            return ArrowUpRight
+    }
+}
+
+function ParagraphBlock({
+    content,
+    sideActionsData,
+}: {
+    content: unknown
+    sideActionsData?: string | null
+}) {
+    const side = parseParagraphSideConfig(sideActionsData)
+    const validItems = side.items.filter((it) => it.label.trim() && it.href.trim())
+
+    if (!content && validItems.length === 0) return null
+
+    if (validItems.length === 0) {
+        return (
+            <div className="prose prose-lg max-w-none dark:prose-invert [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-4 [&_li]:my-1.5">
+                <RichText data={content as never} />
+            </div>
+        )
+    }
+
+    const floatCls =
+        side.position === 'left'
+            ? 'mb-5 w-full md:float-left md:mr-7 md:mb-4 md:w-72 lg:w-80'
+            : 'mb-5 w-full md:float-right md:ml-7 md:mb-4 md:w-72 lg:w-80'
+
     return (
-        <div className="prose prose-lg max-w-none dark:prose-invert [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-4 [&_li]:my-1.5">
-            <RichText data={content as never} />
+        <div className="flow-root">
+            <aside
+                className={`${floatCls} space-y-2.5 rounded-2xl border border-border/75 bg-card/85 p-4 shadow-sm backdrop-blur-sm`}
+            >
+                {side.title?.trim() && (
+                    <div className="px-1 text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                        {side.title}
+                    </div>
+                )}
+                {validItems.map((item, idx) => {
+                    const kind: ParagraphSideActionKind = item.kind ?? 'button'
+                    const style: ParagraphSideActionStyle = item.style ?? 'solid'
+                    const color: ParagraphSideActionColor = item.color ?? 'blue'
+                    const Icon = getSideActionIcon(kind)
+                    const styleCls =
+                        style === 'soft'
+                            ? SIDE_ACTION_SOFT_CLS[color] ?? SIDE_ACTION_SOFT_CLS.blue
+                            : style === 'outline'
+                              ? SIDE_ACTION_OUTLINE_CLS[color] ?? SIDE_ACTION_OUTLINE_CLS.blue
+                              : SIDE_ACTION_SOLID_CLS[color] ?? SIDE_ACTION_SOLID_CLS.blue
+
+                    return (
+                        <SmartActionLink
+                            key={idx}
+                            href={item.href}
+                            className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold leading-snug transition-all duration-200 hover:-translate-y-0.5 ${styleCls}`}
+                        >
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span className="min-w-0 flex-1 break-words">{item.label}</span>
+                        </SmartActionLink>
+                    )
+                })}
+            </aside>
+            {content ? (
+                <div className="prose prose-lg max-w-none dark:prose-invert [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-4 [&_li]:my-1.5">
+                    <RichText data={content as never} />
+                </div>
+            ) : null}
         </div>
     )
 }
@@ -2781,7 +2891,13 @@ export function renderSingleBlock(
 ) {
     switch (b.blockType) {
         case 'paragraph':
-            return <ParagraphBlock key={key} content={(b as { content: unknown }).content} />
+            return (
+                <ParagraphBlock
+                    key={key}
+                    content={(b as { content: unknown }).content}
+                    sideActionsData={(b as { sideActionsData?: string | null }).sideActionsData}
+                />
+            )
         case 'heading':
             return (
                 <HeadingBlock

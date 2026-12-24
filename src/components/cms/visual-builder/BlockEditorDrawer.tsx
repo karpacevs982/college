@@ -23,6 +23,14 @@ import {
     type HeroButtonStyle,
 } from '@/lib/hero-buttons'
 import {
+    parseParagraphSideConfig,
+    serializeParagraphSideConfig,
+    type ParagraphSideAction,
+    type ParagraphSideActionColor,
+    type ParagraphSideActionStyle,
+    type ParagraphSideConfig,
+} from '@/lib/paragraph-side-actions'
+import {
     addFileAtPath,
     addFolderAtPath,
     deleteNodeById,
@@ -3131,7 +3139,24 @@ export function BlockEditorDrawer({
                     </div>
                 )
 
-            case 'paragraph':
+            case 'paragraph': {
+                const sideCfg = parseParagraphSideConfig(str('sideActionsData'))
+                const updateSide = (next: ParagraphSideConfig) => {
+                    set({ sideActionsData: serializeParagraphSideConfig(next) })
+                }
+                const updateSideItem = (idx: number, patch: Partial<ParagraphSideAction>) => {
+                    const nextItems = [...sideCfg.items]
+                    nextItems[idx] = { ...nextItems[idx], ...patch }
+                    updateSide({ ...sideCfg, items: nextItems })
+                }
+                const moveSideItem = (from: number, to: number) => {
+                    if (to < 0 || to >= sideCfg.items.length || from === to) return
+                    const nextItems = [...sideCfg.items]
+                    const [moved] = nextItems.splice(from, 1)
+                    nextItems.splice(to, 0, moved)
+                    updateSide({ ...sideCfg, items: nextItems })
+                }
+
                 return (
                     <div className="space-y-4">
                         <Field label="Текст і форматування">
@@ -3142,8 +3167,302 @@ export function BlockEditorDrawer({
                                 theme="dark"
                             />
                         </Field>
+
+                        <div className="space-y-3 border-t border-slate-800 pt-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-slate-300">
+                                    Бічні кнопки / документи (обтікання тексту)
+                                </span>
+                                <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => updateSide({ ...sideCfg, position: 'left' })}
+                                        className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                                            sideCfg.position === 'left'
+                                                ? 'bg-blue-600 text-white'
+                                                : 'text-slate-400 hover:text-white'
+                                        }`}
+                                    >
+                                        Ліворуч
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => updateSide({ ...sideCfg, position: 'right' })}
+                                        className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                                            sideCfg.position === 'right'
+                                                ? 'bg-blue-600 text-white'
+                                                : 'text-slate-400 hover:text-white'
+                                        }`}
+                                    >
+                                        Праворуч
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        updateSide({
+                                            ...sideCfg,
+                                            items: [
+                                                ...sideCfg.items,
+                                                {
+                                                    label: 'Детальніше',
+                                                    href: '/',
+                                                    kind: 'button',
+                                                    style: 'solid',
+                                                    color: 'blue',
+                                                },
+                                            ],
+                                        })
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-slate-700"
+                                >
+                                    <Plus className="h-3.5 w-3.5" /> Кнопка / Посилання
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setPdfTarget(() => (doc: PickedDocument) => {
+                                            updateSide({
+                                                ...sideCfg,
+                                                items: [
+                                                    ...sideCfg.items,
+                                                    {
+                                                        label: doc.title,
+                                                        href: doc.href,
+                                                        kind: 'document',
+                                                        style: 'soft',
+                                                        color: 'blue',
+                                                    },
+                                                ],
+                                            })
+                                        })
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-blue-500/40 bg-blue-500/15 px-2.5 py-1.5 text-xs font-semibold text-blue-300 hover:bg-blue-500/25"
+                                >
+                                    <FileText className="h-3.5 w-3.5" /> + Документ
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setNewsTarget(() => (item: PickedNews) => {
+                                            updateSide({
+                                                ...sideCfg,
+                                                items: [
+                                                    ...sideCfg.items,
+                                                    {
+                                                        label: item.title,
+                                                        href: item.href,
+                                                        kind: 'news',
+                                                        style: 'soft',
+                                                        color: 'amber',
+                                                    },
+                                                ],
+                                            })
+                                        })
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25"
+                                >
+                                    <Newspaper className="h-3.5 w-3.5" /> + Новина
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setSubpageTarget({
+                                            onApply: (res) => {
+                                                updateSide({
+                                                    ...sideCfg,
+                                                    items: [
+                                                        ...sideCfg.items,
+                                                        {
+                                                            label: res.title,
+                                                            href: res.href,
+                                                            kind: 'page',
+                                                            style: 'outline',
+                                                            color: 'emerald',
+                                                        },
+                                                    ],
+                                                })
+                                            },
+                                        })
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                                >
+                                    <FilePlus2 className="h-3.5 w-3.5" /> + Сторінка
+                                </button>
+                            </div>
+
+                            {sideCfg.items.length > 0 && (
+                                <>
+                                    <Field label="Заголовок бічного блоку (необов’язково)">
+                                        <input
+                                            type="text"
+                                            value={sideCfg.title ?? ''}
+                                            onChange={(e) =>
+                                                updateSide({ ...sideCfg, title: e.target.value })
+                                            }
+                                            placeholder="Корисні посилання"
+                                            className={inputCls}
+                                        />
+                                    </Field>
+
+                                    <div className="space-y-2.5">
+                                        {sideCfg.items.map((item, i) => (
+                                            <div
+                                                key={i}
+                                                className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3"
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-xs font-semibold text-slate-400">
+                                                        Елемент #{i + 1}
+                                                    </span>
+                                                    <div className="flex items-center gap-1">
+                                                        <button
+                                                            type="button"
+                                                            disabled={i === 0}
+                                                            onClick={() => moveSideItem(i, i - 1)}
+                                                            className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                                            title="Вгору"
+                                                        >
+                                                            <ArrowUp className="h-3.5 w-3.5" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={i === sideCfg.items.length - 1}
+                                                            onClick={() => moveSideItem(i, i + 1)}
+                                                            className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                                                            title="Вниз"
+                                                        >
+                                                            <ArrowDown className="h-3.5 w-3.5" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                updateSide({
+                                                                    ...sideCfg,
+                                                                    items: sideCfg.items.filter((_, idx) => idx !== i),
+                                                                })
+                                                            }
+                                                            className="cursor-pointer rounded p-1 text-red-400 hover:bg-red-950/50"
+                                                            title="Видалити"
+                                                        >
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <input
+                                                    type="text"
+                                                    value={item.label}
+                                                    onChange={(e) => updateSideItem(i, { label: e.target.value })}
+                                                    placeholder="Назва кнопки / посилання"
+                                                    className={inputCls}
+                                                />
+
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    <input
+                                                        type="text"
+                                                        value={item.href}
+                                                        onChange={(e) => updateSideItem(i, { href: e.target.value })}
+                                                        placeholder="/documents/... або https://..."
+                                                        className={`${inputCls} min-w-[160px] flex-1 font-mono text-xs`}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setPdfTarget(() => (doc: PickedDocument) =>
+                                                                updateSideItem(i, {
+                                                                    label: item.label || doc.title,
+                                                                    href: doc.href,
+                                                                    kind: 'document',
+                                                                }),
+                                                            )
+                                                        }
+                                                        className="cursor-pointer rounded-lg border border-blue-500/40 bg-blue-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-blue-300 hover:bg-blue-500/25"
+                                                    >
+                                                        Файл
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setNewsTarget(() => (n: PickedNews) =>
+                                                                updateSideItem(i, {
+                                                                    label: item.label || n.title,
+                                                                    href: n.href,
+                                                                    kind: 'news',
+                                                                }),
+                                                            )
+                                                        }
+                                                        className="cursor-pointer rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/25"
+                                                    >
+                                                        Новина
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setSubpageTarget({
+                                                                initialTitle: item.label,
+                                                                onApply: (res) =>
+                                                                    updateSideItem(i, {
+                                                                        label: res.title,
+                                                                        href: res.href,
+                                                                        kind: 'page',
+                                                                    }),
+                                                            })
+                                                        }
+                                                        className="cursor-pointer rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                                                    >
+                                                        Сторінка
+                                                    </button>
+                                                </div>
+
+                                                <div className="grid grid-cols-2 gap-2.5">
+                                                    <Field label="Стиль">
+                                                        <select
+                                                            value={item.style ?? 'solid'}
+                                                            onChange={(e) =>
+                                                                updateSideItem(i, {
+                                                                    style: e.target.value as ParagraphSideActionStyle,
+                                                                })
+                                                            }
+                                                            className={inputCls}
+                                                        >
+                                                            <option value="solid">Заливка</option>
+                                                            <option value="soft">М’який</option>
+                                                            <option value="outline">Контур</option>
+                                                        </select>
+                                                    </Field>
+                                                    <Field label="Колір">
+                                                        <select
+                                                            value={item.color ?? 'blue'}
+                                                            onChange={(e) =>
+                                                                updateSideItem(i, {
+                                                                    color: e.target.value as ParagraphSideActionColor,
+                                                                })
+                                                            }
+                                                            className={inputCls}
+                                                        >
+                                                            <option value="blue">Синій</option>
+                                                            <option value="emerald">Зелений</option>
+                                                            <option value="amber">Бурштиновий</option>
+                                                            <option value="rose">Червоний</option>
+                                                            <option value="purple">Фіолетовий</option>
+                                                            <option value="cyan">Блакитний</option>
+                                                            <option value="slate">Сірий</option>
+                                                        </select>
+                                                    </Field>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </>
+                            )}
+                        </div>
                     </div>
                 )
+            }
 
             case 'infoBanner':
                 return (

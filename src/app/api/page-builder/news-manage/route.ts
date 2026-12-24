@@ -7,7 +7,10 @@ import {
     type EditableNewsBlock,
 } from '@/lib/news-editor-types'
 import { invalidateServerCache } from '@/lib/server-cache'
-import { normalizeInternalHref } from '@/lib/normalize-internal-href'
+import {
+    normalizeInternalHref,
+    normalizeLinksInJsonString,
+} from '@/lib/normalize-internal-href'
 
 export const dynamic = 'force-dynamic'
 
@@ -76,9 +79,13 @@ function sanitizeContentBlocks(
                 text,
             })
         } else if (b.blockType === 'paragraph') {
+            const sideRaw = (b as { sideActionsData?: string | null }).sideActionsData
             out.push({
                 blockType: 'paragraph',
                 content: b.content,
+                ...(typeof sideRaw === 'string' && sideRaw.trim()
+                    ? { sideActionsData: normalizeLinksInJsonString(sideRaw, extraHosts) }
+                    : {}),
             })
         } else if (b.blockType === 'image') {
             const numId = b.media != null && Number.isFinite(Number(b.media)) ? Number(b.media) : undefined

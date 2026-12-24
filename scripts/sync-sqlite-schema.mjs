@@ -347,6 +347,10 @@ const alterStatements = [
     `ALTER TABLE _articles_v_blocks_hero ADD COLUMN buttons_data text`,
     `ALTER TABLE news ADD COLUMN duplicate_to_library integer DEFAULT 0`,
     `ALTER TABLE _news_v ADD COLUMN version_duplicate_to_library integer DEFAULT 0`,
+    `ALTER TABLE articles_blocks_paragraph ADD COLUMN side_actions_data text`,
+    `ALTER TABLE _articles_v_blocks_paragraph ADD COLUMN side_actions_data text`,
+    `ALTER TABLE news_blocks_paragraph ADD COLUMN side_actions_data text`,
+    `ALTER TABLE _news_v_blocks_paragraph ADD COLUMN side_actions_data text`,
 ]
 
 for (const sql of createStatements) {

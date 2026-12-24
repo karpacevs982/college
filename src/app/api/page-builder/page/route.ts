@@ -88,7 +88,7 @@ function sanitizeBlockForSave(
                 out[key] = normalizeInternalHref(val, extraHosts)
                 continue
             }
-            if (key === 'buttonsData' || key === 'cardsData') {
+            if (key === 'buttonsData' || key === 'cardsData' || key === 'sideActionsData') {
                 out[key] = normalizeLinksInJsonString(val, extraHosts)
                 continue
             }

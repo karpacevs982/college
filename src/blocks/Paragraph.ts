@@ -12,5 +12,14 @@ export const Paragraph: Block = {
             type: 'richText',
             required: true,
         },
+        {
+            name: 'sideActionsData',
+            type: 'textarea',
+            label: 'Бічні кнопки / посилання (JSON)',
+            admin: {
+                description:
+                    'Кнопки, документи, новини або переходи ліворуч/праворуч з обтіканням тексту.',
+            },
+        },
     ],
 }
