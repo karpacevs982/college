@@ -46,7 +46,8 @@ jobs:
           script: |
             set -e
             cd ~/college
-            git pull origin main
+            git fetch origin main
+            git reset --hard origin/main
             npm install
             rm -rf .next
             tar -xzf next-build.tar.gz
