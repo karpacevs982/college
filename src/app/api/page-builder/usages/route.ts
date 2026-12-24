@@ -159,15 +159,15 @@ export async function GET(req: NextRequest) {
 
         const [articlesRes, newsRes, treesRes, nodesRes, linkListsRes, navGlobal, footerGlobal] =
             await Promise.all([
-                payload.find({ collection: 'articles', limit: 500, depth: 0, draft: true }),
-                payload.find({ collection: 'news', limit: 300, depth: 0, draft: true }),
+                payload.find({ collection: 'articles', limit: 500, depth: 0, draft: true }).catch(() => ({ docs: [] })),
+                payload.find({ collection: 'news', limit: 300, depth: 0, draft: true }).catch(() => ({ docs: [] })),
                 type === 'document'
-                    ? payload.find({ collection: 'document-trees', limit: 100, depth: 0 })
+                    ? payload.find({ collection: 'documentTrees', limit: 100, depth: 0 }).catch(() => ({ docs: [] }))
                     : Promise.resolve({ docs: [] }),
                 type === 'document'
-                    ? payload.find({ collection: 'tree-nodes', limit: 2000, depth: 0 })
+                    ? payload.find({ collection: 'treeNodes', limit: 2000, depth: 0 }).catch(() => ({ docs: [] }))
                     : Promise.resolve({ docs: [] }),
-                payload.find({ collection: 'link-lists', limit: 200, depth: 0 }),
+                payload.find({ collection: 'linkLists', limit: 200, depth: 0 }).catch(() => ({ docs: [] })),
                 payload.findGlobal({ slug: 'navigation', depth: 0 }).catch(() => null),
                 payload.findGlobal({ slug: 'footer', depth: 0 }).catch(() => null),
             ])
@@ -607,7 +607,7 @@ export async function GET(req: NextRequest) {
                 pushUsage({
                     sourceType: 'tree',
                     path: [treeLabel, ...folders, String(n.title ?? 'Документ')],
-                    editUrl: `/admin/collections/tree-nodes/${String(n.id)}`,
+                    editUrl: `/admin/collections/treeNodes/${String(n.id)}`,
                 })
             }
         }
@@ -627,7 +627,7 @@ export async function GET(req: NextRequest) {
                             `Список посилань «${lTitle}»`,
                             String(it.label ?? it.title ?? '').trim() || 'Пункт',
                         ],
-                        editUrl: `/admin/collections/link-lists/${String(list.id)}`,
+                        editUrl: `/admin/collections/linkLists/${String(list.id)}`,
                     })
                 }
             }
