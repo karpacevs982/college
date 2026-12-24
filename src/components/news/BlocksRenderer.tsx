@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 
+import { cleanDisplayCaption } from '@/lib/clean-caption'
 import { getColorClasses } from '@/lib/cms-colors'
 import { getIconByName } from '@/lib/icon-registry'
 import { groupMergedCards, isCardAccordion, parseCardBullet } from '@/lib/card-grid-merge'
@@ -566,21 +567,22 @@ function ImageBlockComp({
 }) {
     const img = resolveImage(media, externalUrl)
     if (!img) return null
+    const displayCaption = cleanDisplayCaption(caption)
     return (
         <figure className="my-8">
             <div className="relative overflow-hidden rounded-lg">
                 <Image
                     src={img.url}
-                    alt={img.alt ?? caption ?? ''}
+                    alt={cleanDisplayCaption(img.alt) ?? displayCaption ?? ''}
                     width={img.width ?? 1200}
                     height={img.height ?? 800}
                     className="w-full h-auto"
                     unoptimized={img.url.startsWith('/api/') || !img.width || !img.height}
                 />
             </div>
-            {caption && (
+            {displayCaption && (
                 <figcaption className="text-center text-sm text-muted-foreground mt-2">
-                    {caption}
+                    {displayCaption}
                 </figcaption>
             )}
         </figure>

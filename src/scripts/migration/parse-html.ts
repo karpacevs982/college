@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio'
 import type { AnyNode, Element, Text } from 'domhandler'
 import type { CheerioAPI } from 'cheerio'
+import { cleanDisplayCaption } from '../../lib/clean-caption'
 
 export interface ExtractedImage {
     index: number
@@ -212,22 +213,6 @@ function handleImgSrc(src: string, ctx: ParseContext): string | null {
     return src.trim()
 }
 
-function sanitizeImageCaption(raw: string): string | undefined {
-    const trimmed = raw.trim()
-    if (!trimmed) return undefined
-    // Відфільтровуємо шляхи Windows/Unix (напр. C:\Users\...\4-min.JPG) та сирі імена файлів
-    if (/[a-zA-Z]:\\/.test(trimmed) || trimmed.includes('\\') || /^file:\/\//i.test(trimmed)) {
-        return undefined
-    }
-    if (/\.(jpe?g|png|gif|webp|bmp|tiff?|heic)$/i.test(trimmed)) {
-        return undefined
-    }
-    if (/^(img|image|photo|dsc|pxl|pic|picture|screenshot|зображення|рисунок)[\s_-]*\d*$/i.test(trimmed)) {
-        return undefined
-    }
-    return trimmed
-}
-
 function isYoutubeUrl(url: string): boolean {
     return /(?:youtube\.com|youtu\.be)/i.test(url)
 }
@@ -328,7 +313,7 @@ function processNode($: CheerioAPI, node: AnyNode, ctx: ParseContext, formatMask
             if (!url) return
             flushParagraphs(ctx)
             const alt = (el.attribs.alt ?? '').trim()
-            ctx.imgBuffer.push({ externalUrl: url, caption: sanitizeImageCaption(alt) })
+            ctx.imgBuffer.push({ externalUrl: url, caption: cleanDisplayCaption(alt) })
             return
         }
 

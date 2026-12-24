@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
 
+import { cleanDisplayCaption } from '@/lib/clean-caption'
+
 export type ResolvedGalleryImage = {
     url: string
     alt: string
@@ -43,59 +45,65 @@ export function NewsGalleryBlock({ images }: { images: ResolvedGalleryImage[] })
         <>
             {isPresentation ? (
                 <div className="my-8 space-y-6">
-                    {images.map((item, i) => (
-                        <figure key={i} className="group space-y-2">
-                            <button
-                                type="button"
-                                onClick={() => setActiveIdx(i)}
-                                className="relative block w-full cursor-pointer overflow-hidden rounded-2xl border border-border/70 bg-muted/40 shadow-md transition hover:border-blue-500/70 hover:shadow-xl"
-                            >
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                    src={item.url}
-                                    alt={item.alt || item.caption || ''}
-                                    loading="lazy"
-                                    className="block h-auto w-full object-contain"
-                                />
-                                <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-950/75 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
-                                    <Expand className="h-4 w-4" />
-                                </span>
-                            </button>
-                            {item.caption && (
-                                <figcaption className="text-center text-sm text-muted-foreground">
-                                    {item.caption}
-                                </figcaption>
-                            )}
-                        </figure>
-                    ))}
+                    {images.map((item, i) => {
+                        const displayCaption = cleanDisplayCaption(item.caption)
+                        return (
+                            <figure key={i} className="group space-y-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveIdx(i)}
+                                    className="relative block w-full cursor-pointer overflow-hidden rounded-2xl border border-border/70 bg-muted/40 shadow-md transition hover:border-blue-500/70 hover:shadow-xl"
+                                >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                        src={item.url}
+                                        alt={displayCaption || cleanDisplayCaption(item.alt) || ''}
+                                        loading="lazy"
+                                        className="block h-auto w-full object-contain"
+                                    />
+                                    <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-950/75 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
+                                        <Expand className="h-4 w-4" />
+                                    </span>
+                                </button>
+                                {displayCaption && (
+                                    <figcaption className="text-center text-sm text-muted-foreground">
+                                        {displayCaption}
+                                    </figcaption>
+                                )}
+                            </figure>
+                        )
+                    })}
                 </div>
             ) : (
                 <div className="my-8 grid grid-cols-2 gap-4 md:grid-cols-3">
-                    {images.map((item, i) => (
-                        <figure key={i} className="group space-y-1.5">
-                            <button
-                                type="button"
-                                onClick={() => setActiveIdx(i)}
-                                className="relative block aspect-[3/2] w-full cursor-pointer overflow-hidden rounded-xl border border-border/70 bg-muted shadow-sm transition hover:-translate-y-0.5 hover:border-blue-500/70 hover:shadow-md"
-                            >
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                    src={item.url}
-                                    alt={item.alt || item.caption || ''}
-                                    loading="lazy"
-                                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
-                                />
-                                <span className="absolute right-2.5 bottom-2.5 flex h-8 w-8 items-center justify-center rounded-lg bg-slate-950/75 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
-                                    <Expand className="h-4 w-4" />
-                                </span>
-                            </button>
-                            {item.caption && (
-                                <figcaption className="text-center text-xs text-muted-foreground">
-                                    {item.caption}
-                                </figcaption>
-                            )}
-                        </figure>
-                    ))}
+                    {images.map((item, i) => {
+                        const displayCaption = cleanDisplayCaption(item.caption)
+                        return (
+                            <figure key={i} className="group space-y-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveIdx(i)}
+                                    className="relative block aspect-[3/2] w-full cursor-pointer overflow-hidden rounded-xl border border-border/70 bg-muted shadow-sm transition hover:-translate-y-0.5 hover:border-blue-500/70 hover:shadow-md"
+                                >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                        src={item.url}
+                                        alt={displayCaption || cleanDisplayCaption(item.alt) || ''}
+                                        loading="lazy"
+                                        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                                    />
+                                    <span className="absolute right-2.5 bottom-2.5 flex h-8 w-8 items-center justify-center rounded-lg bg-slate-950/75 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
+                                        <Expand className="h-4 w-4" />
+                                    </span>
+                                </button>
+                                {displayCaption && (
+                                    <figcaption className="text-center text-xs text-muted-foreground">
+                                        {displayCaption}
+                                    </figcaption>
+                                )}
+                            </figure>
+                        )
+                    })}
                 </div>
             )}
 
@@ -108,7 +116,8 @@ export function NewsGalleryBlock({ images }: { images: ResolvedGalleryImage[] })
                 >
                     <div className="mb-3 flex w-full max-w-6xl items-center justify-between text-white">
                         <div className="text-sm font-semibold text-slate-200">
-                            {images[activeIdx].caption || `${activeIdx + 1} / ${images.length}`}
+                            {cleanDisplayCaption(images[activeIdx].caption) ||
+                                `${activeIdx + 1} / ${images.length}`}
                             <span className="ml-2 text-xs text-slate-400">
                                 ({activeIdx + 1} з {images.length})
                             </span>
