@@ -7,17 +7,14 @@ const MIME_BY_EXT: Record<string, string> = {
     jpeg: 'image/jpeg',
     png: 'image/png',
     webp: 'image/webp',
+    gif: 'image/gif',
 }
 
 type RouteContext = { params: Promise<{ path: string[] }> }
 
 export async function GET(_req: Request, { params }: RouteContext) {
-    if (process.env.UPLOAD_MODE !== 'local') {
-        return new NextResponse('Not Found', { status: 404 })
-    }
-
-    const uploadsDir = process.env.UPLOADS_DIR
-    if (!uploadsDir) return new NextResponse('Uploads not configured', { status: 500 })
+    const uploadsDir =
+        process.env.UPLOADS_DIR || path.resolve(process.cwd(), 'data/uploads')
 
     const { path: segments } = await params
     if (!segments || segments.length === 0) return new NextResponse('Not Found', { status: 404 })
