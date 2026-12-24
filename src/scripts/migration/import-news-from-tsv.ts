@@ -34,7 +34,7 @@ interface ParsedRow {
     title: string | null
     tags: string | null
     add_date: Date | null
-    content_type: 'html' | 'html_b64' | 'pdf'
+    content_type: 'html' | 'html_b64' | 'html_hex' | 'html_raw' | 'pdf'
     content_path: string
 }
 
@@ -51,12 +51,16 @@ function parseTsvLine(line: string): ParsedRow | null {
     const dateStr = unescapeMysqlField(cols[4])
     const add_date = dateStr ? new Date(dateStr) : null
     const contentTypeRaw = (unescapeMysqlField(cols[5]) || 'html').toLowerCase()
-    const content_type: 'html' | 'html_b64' | 'pdf' =
+    const content_type: 'html' | 'html_b64' | 'html_hex' | 'html_raw' | 'pdf' =
         contentTypeRaw === 'html_b64'
             ? 'html_b64'
-            : contentTypeRaw === 'pdf'
-              ? 'pdf'
-              : 'html'
+            : contentTypeRaw === 'html_hex'
+              ? 'html_hex'
+              : contentTypeRaw === 'html_raw'
+                ? 'html_raw'
+                : contentTypeRaw === 'pdf'
+                  ? 'pdf'
+                  : 'html'
     const content_path = unescapeMysqlField(cols[6]) || ''
 
     return {
@@ -131,6 +135,21 @@ async function main() {
                     continue
                 }
                 html = Buffer.from(b64, 'base64').toString('utf8')
+            } else if (row.content_type === 'html_hex') {
+                const hex = row.content_path.replace(/\s+/g, '')
+                if (!hex) {
+                    stats.failed++
+                    failures.push({ oldId, reason: 'empty hex html' })
+                    continue
+                }
+                html = Buffer.from(hex, 'hex').toString('utf8')
+            } else if (row.content_type === 'html_raw') {
+                if (!row.content_path.trim()) {
+                    stats.failed++
+                    failures.push({ oldId, reason: 'empty raw html' })
+                    continue
+                }
+                html = row.content_path
             } else {
                 const htmlPath = resolveHtmlPath(row.content_path)
                 if (!htmlPath) {
