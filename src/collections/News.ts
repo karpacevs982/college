@@ -225,5 +225,14 @@ export const News: CollectionConfig = {
             label: 'Контент',
             blocks: [Paragraph, Heading, ImageBlock, Gallery, Youtube, LinkList, ButtonGroup, DataTable],
         },
+        {
+            name: 'usageTracker',
+            type: 'ui',
+            admin: {
+                components: {
+                    Field: '@/components/cms/AdminUsageField#AdminUsageField',
+                },
+            },
+        },
     ],
 }

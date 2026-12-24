@@ -74,6 +74,15 @@ export const Documents: CollectionConfig = {
                 },
             },
         },
+        {
+            name: 'usageTracker',
+            type: 'ui',
+            admin: {
+                components: {
+                    Field: '@/components/cms/AdminUsageField#AdminUsageField',
+                },
+            },
+        },
     ],
     upload: {
         staticDir: process.env.UPLOADS_DIR
