@@ -329,10 +329,23 @@ function resolveImage(
     media: MediaObject | number | string | null | undefined,
     externalUrl: string | undefined,
 ): ResolvedImage | null {
-    if (media && typeof media === 'object' && typeof media.url === 'string' && media.url) {
-        return { url: media.url, alt: media.alt, width: media.width, height: media.height }
+    if (media && typeof media === 'object' && typeof media.url === 'string' && media.url.trim()) {
+        return { url: media.url.trim(), alt: media.alt, width: media.width, height: media.height }
     }
-    if (externalUrl) return { url: externalUrl }
+    if (externalUrl) {
+        const trimmed = externalUrl.trim()
+        if (
+            trimmed &&
+            !/^(file:|cid:|javascript:)/i.test(trimmed) &&
+            !/^[a-zA-Z]:[\\/]/.test(trimmed) &&
+            !trimmed.includes('__IMG_') &&
+            (trimmed.startsWith('/') ||
+                /^https?:\/\//i.test(trimmed) ||
+                /^data:image\//i.test(trimmed))
+        ) {
+            return { url: trimmed }
+        }
+    }
     return null
 }
 
@@ -495,7 +508,7 @@ function ParagraphBlock({
 
     if (validItems.length === 0) {
         return (
-            <div className="prose prose-lg max-w-none dark:prose-invert [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-4 [&_li]:my-1.5">
+            <div className="prose prose-lg max-w-none break-words [overflow-wrap:anywhere] dark:prose-invert [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-4 [&_li]:my-1.5">
                 <RichText data={content as never} />
             </div>
         )
@@ -571,13 +584,12 @@ function ImageBlockComp({
     return (
         <figure className="my-8">
             <div className="relative overflow-hidden rounded-lg">
-                <Image
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                     src={img.url}
                     alt={cleanDisplayCaption(img.alt) ?? displayCaption ?? ''}
-                    width={img.width ?? 1200}
-                    height={img.height ?? 800}
+                    loading="lazy"
                     className="w-full h-auto"
-                    unoptimized={img.url.startsWith('/api/') || !img.width || !img.height}
                 />
             </div>
             {displayCaption && (

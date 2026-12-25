@@ -83,6 +83,15 @@ export async function getPayloadPublishedNews(limit = 20) {
     return res.docs as Array<Record<string, unknown>>
 }
 
+export function isSafeImageUrl(url: string): boolean {
+    const trimmed = url.trim()
+    if (!trimmed) return false
+    if (/^(file:|cid:|javascript:)/i.test(trimmed)) return false
+    if (/^[a-zA-Z]:[\\/]/.test(trimmed)) return false
+    if (trimmed.includes('__IMG_')) return false
+    return trimmed.startsWith('/') || /^https?:\/\//i.test(trimmed)
+}
+
 export function extractPayloadCoverUrl(
     cover: unknown,
     size: 'thumbnail' | 'card' | 'feature' | null = 'card',
@@ -92,9 +101,11 @@ export function extractPayloadCoverUrl(
     if (size) {
         const sizes = c.sizes as Record<string, unknown> | undefined
         const sized = sizes?.[size] as Record<string, unknown> | undefined
-        if (sized && typeof sized.url === 'string' && sized.url) return sized.url
+        if (sized && typeof sized.url === 'string' && isSafeImageUrl(sized.url)) {
+            return sized.url.trim()
+        }
     }
-    return typeof c.url === 'string' && c.url ? c.url : null
+    return typeof c.url === 'string' && isSafeImageUrl(c.url) ? c.url.trim() : null
 }
 
 function resolveBlockImageUrl(
@@ -103,9 +114,9 @@ function resolveBlockImageUrl(
 ): string | null {
     if (media && typeof media === 'object') {
         const url = (media as Record<string, unknown>).url
-        if (typeof url === 'string' && url) return url
+        if (typeof url === 'string' && isSafeImageUrl(url)) return url.trim()
     }
-    if (typeof externalUrl === 'string' && externalUrl) return externalUrl
+    if (typeof externalUrl === 'string' && isSafeImageUrl(externalUrl)) return externalUrl.trim()
     return null
 }
 
