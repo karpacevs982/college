@@ -36,7 +36,7 @@ export function slugify(input: string): string {
 }
 
 export function rewriteImageUrl(url: string, oldId: number): string {
-    const m = /^__IMG_(\d+)__\.(\w+)$/.exec(url)
+    const m = /^__IMG_(\d+)__\.([\w-]+)$/.exec(url)
     if (!m) return url
     return `${IMAGES_URL_PREFIX}/${oldId}/${m[1]}.${m[2]}`
 }
@@ -85,6 +85,7 @@ export async function findFreeSlug(payload: Payload, baseSlug: string, oldId: nu
 export interface MigrateOptions {
     dryRun?: boolean
     imagesOutDir?: string
+    overwrite?: boolean
 }
 
 export interface MigrateResult {
@@ -107,8 +108,10 @@ export async function migrateOneNews(
         collection: 'news',
         where: { legacyId: { equals: oldId } },
         limit: 1,
+        draft: true,
     })
-    if (existing.docs.length > 0) {
+    const existingDoc = existing.docs[0] as { id?: number | string } | undefined
+    if (existingDoc && !opts.overwrite) {
         return { status: 'skipped', reason: 'already-migrated' }
     }
 
@@ -121,19 +124,12 @@ export async function migrateOneNews(
     const blocks = rewriteBlocks(parsed.blocks, oldId)
 
     const title = row.title?.trim() || `Новина ${oldId}`
-    const baseSlug = slugify(title)
-    const slug = await findFreeSlug(payload, baseSlug, oldId)
-
-    const parsedDate = row.add_date ? new Date(row.add_date) : null
-    const publishedAt =
-        parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : new Date()
-    publishedAt.setHours(0, 0, 0, 0)
 
     const tags = row.tags
         ? row.tags
               .split(/[,;]/)
               .map((t) => t.trim())
-              .filter(Boolean)
+              .filter((t) => Boolean(t) && !/^\s*NULL\s*$/i.test(t))
               .map((tag) => ({ tag }))
         : []
 
@@ -145,6 +141,34 @@ export async function migrateOneNews(
             warnings: parsed.warnings,
         }
     }
+
+    if (existingDoc && existingDoc.id != null) {
+        await payload.update({
+            collection: 'news',
+            id: existingDoc.id,
+            data: {
+                title,
+                tags,
+                content: blocks,
+                _status: 'published',
+            } as never,
+            draft: false,
+        })
+        return {
+            status: 'ok',
+            blocksCount: blocks.length,
+            imagesCount: parsed.images.length,
+            warnings: parsed.warnings,
+        }
+    }
+
+    const baseSlug = slugify(title)
+    const slug = await findFreeSlug(payload, baseSlug, oldId)
+
+    const parsedDate = row.add_date ? new Date(row.add_date) : null
+    const publishedAt =
+        parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : new Date()
+    publishedAt.setHours(0, 0, 0, 0)
 
     await payload.create({
         collection: 'news',

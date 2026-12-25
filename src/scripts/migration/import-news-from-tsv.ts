@@ -17,15 +17,14 @@ const IMAGES_OUT_DIR =
     path.resolve(process.cwd(), 'data/uploads/news-images')
 const LIMIT = process.env.MIGRATION_LIMIT ? Number(process.env.MIGRATION_LIMIT) : undefined
 const DRY_RUN = process.env.MIGRATION_DRY_RUN === '1'
+const OVERWRITE = process.env.MIGRATION_OVERWRITE === '1'
 const EXTRA_TAG = process.env.MIGRATION_EXTRA_TAG?.trim() || ''
 
 function unescapeMysqlField(raw: string | undefined): string | null {
     if (raw === undefined || raw === '\\N' || raw === 'NULL') return null
-    return raw
-        .replace(/\\n/g, '\n')
-        .replace(/\\r/g, '\r')
-        .replace(/\\t/g, '\t')
-        .replace(/\\\\/g, '\\')
+    return raw.replace(/\\([nrt\\])/g, (_, ch) =>
+        ch === 'n' ? '\n' : ch === 'r' ? '\r' : ch === 't' ? '\t' : '\\',
+    )
 }
 
 interface ParsedRow {
@@ -101,6 +100,9 @@ async function main() {
     if (DRY_RUN) {
         console.log('*** DRY RUN — no writes ***')
     }
+    if (OVERWRITE) {
+        console.log('*** OVERWRITE mode — existing news with matching legacyId will be updated ***')
+    }
 
     const payload = await getPayload({ config })
     console.log('✓ Payload initialised')
@@ -171,6 +173,7 @@ async function main() {
                 {
                     dryRun: DRY_RUN,
                     imagesOutDir: IMAGES_OUT_DIR,
+                    overwrite: OVERWRITE,
                 },
             )
 

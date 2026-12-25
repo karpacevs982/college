@@ -198,6 +198,10 @@ function handleImgSrc(src: string, ctx: ParseContext): string | null {
             return null
         }
         const rawExt = match[1].toLowerCase()
+        if (rawExt === 'x-wmf' || rawExt === 'wmf' || rawExt === 'x-emf' || rawExt === 'emf') {
+            ctx.warnings.push(`skipped non-web image format: ${rawExt}`)
+            return null
+        }
         const ext = rawExt === 'svg+xml' ? 'svg' : rawExt === 'jpeg' ? 'jpg' : rawExt
         let data: Buffer
         try {
