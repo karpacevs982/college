@@ -138,15 +138,10 @@ export function SiteSearch() {
                 type="button"
                 onClick={() => setOpen(true)}
                 aria-label="Пошук по сайту"
-                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input bg-background/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground xl:w-44 xl:justify-between xl:px-3"
+                title="Пошук по сайту (Ctrl+K)"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input bg-background/70 text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
-                <span className="inline-flex items-center gap-2">
-                    <Search className="h-4 w-4 shrink-0" />
-                    <span className="hidden text-sm xl:inline">Пошук...</span>
-                </span>
-                <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground xl:inline">
-                    Ctrl K
-                </kbd>
+                <Search className="h-4 w-4 shrink-0" />
             </button>
 
             {open && (

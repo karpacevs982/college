@@ -35,8 +35,8 @@ const Header = ({
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md supports-backdrop-filter:bg-background/65">
-      <div className="container mx-auto flex h-[72px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="group flex min-w-0 items-center gap-3">
+      <div className="container mx-auto flex h-[72px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="group flex shrink-0 min-w-0 items-center gap-3">
           <Image
             alt={brand.title || "logo"}
             src={logoSrc}
@@ -56,7 +56,7 @@ const Header = ({
             )}
           </div>
         </Link>
-        <nav className="hidden items-center gap-1 lg:flex xl:gap-2">
+        <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">
           {links.map((link) => (
             <NavItem key={link.label} label={link.label} href={link.href} />
           ))}

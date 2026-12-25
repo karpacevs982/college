@@ -18,7 +18,7 @@ const NavItem = ({ label, href, onClick }: NavItemProps) => {
       href={href}
       onClick={onClick}
       className={clsx(
-        "relative inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs xl:text-[13px] font-medium transition-all duration-200 group",
+        "relative inline-flex items-center whitespace-nowrap rounded-lg px-2 xl:px-2.5 py-1.5 text-xs xl:text-[13px] font-medium transition-all duration-200 group",
         isActive
           ? "bg-primary/10 text-primary"
           : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
