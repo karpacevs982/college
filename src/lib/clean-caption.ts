@@ -12,8 +12,21 @@ export function cleanDisplayCaption(raw?: string | null): string | undefined {
         return undefined
     }
 
-    // Типові технічні підписи з камери/Word
-    if (/^(img|image|photo|dsc|pxl|pic|picture|screenshot|зображення|рисунок)[\s_-]*\d*$/i.test(trimmed)) {
+    // Типові технічні підписи з камери/Word/конвертерів
+    if (
+        /^(img|image|photo|dsc|pxl|pic|picture|screenshot|зображення|рисунок|фото|картинка|ілюстрація|untitled|base64[\s_-]*image|embedded[\s_-]*image|inline[\s_-]*image|clipboard[\s_-]*image|pasted[\s_-]*image)[\s_-]*\d*$/i.test(
+            trimmed,
+        )
+    ) {
+        return undefined
+    }
+
+    // Автоматично згенеровані описи MS Word / Office
+    if (
+        /^a picture containing\b/i.test(trimmed) ||
+        /description automatically generated/i.test(trimmed) ||
+        /автоматично згенерований опис/i.test(trimmed)
+    ) {
         return undefined
     }
 
