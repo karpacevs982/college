@@ -107,7 +107,7 @@ async function migrateOne(
     const tag = tagging.get(row.old_id)
     const categories = tag && tag.categories.length > 0 ? tag.categories : ['bez_katehorii']
     const subcategory = tag ? tag.subcategory : ''
-    const title = String(row.old_id)
+    const title = row.title?.trim() || `Документ ${row.old_id}`
 
     if (opts.dryRun) return { status: 'ok' }
 
