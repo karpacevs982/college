@@ -7,9 +7,10 @@
     "dev": "next dev",
     "prebuild": "node scripts/sync-pdfjs-assets.mjs",
     "build": "next build",
+    "prestart": "node scripts/sync-pdfjs-assets.mjs",
     "start": "next start",
     "lint": "next lint",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package && node scripts/sync-pdfjs-assets.mjs"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.84.1",

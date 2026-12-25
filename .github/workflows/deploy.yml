@@ -52,6 +52,7 @@ jobs:
             rm -rf .next
             tar -xzf next-build.tar.gz
             rm -f next-build.tar.gz
+            node scripts/sync-pdfjs-assets.mjs
             node scripts/sync-sqlite-schema.mjs
             pm2 describe college-site > /dev/null 2>&1 && pm2 restart college-site || pm2 start npm --name "college-site" -- start
             pm2 save
