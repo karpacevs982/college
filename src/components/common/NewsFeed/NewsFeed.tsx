@@ -21,11 +21,12 @@ interface NewsFeedProps {
     total: number
     year?: number
     month?: number
+    tag?: string
 }
 
 const LIMIT = 10
 
-export function NewsFeed({ initialNews, total, year, month }: NewsFeedProps) {
+export function NewsFeed({ initialNews, total, year, month, tag }: NewsFeedProps) {
     const [news, setNews] = useState(initialNews)
     const [loading, setLoading] = useState(false)
 
@@ -37,6 +38,7 @@ export function NewsFeed({ initialNews, total, year, month }: NewsFeedProps) {
             const params = new URLSearchParams({ limit: String(LIMIT), offset: String(news.length) })
             if (year) params.set('year', String(year))
             if (month) params.set('month', String(month))
+            if (tag) params.set('tag', tag)
             const res = await fetch(`/api/news?${params}`)
             const data: { news: NewsItem[] } = await res.json()
             setNews((prev) => [...prev, ...data.news])

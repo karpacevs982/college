@@ -5538,6 +5538,14 @@ export function BlockEditorDrawer({
                                         if (!curBadge || curBadge === 'Події коледжу') {
                                             patch.badgeText = 'Бібліотека'
                                         }
+                                        const curHref = str('ctaHref').trim()
+                                        if (!curHref || curHref === '/news') {
+                                            patch.ctaHref = '/news?tag=library'
+                                        }
+                                    } else if (nextWidget === 'latestNews') {
+                                        if (str('ctaHref').trim() === '/news?tag=library') {
+                                            patch.ctaHref = '/news'
+                                        }
                                     }
                                     set(patch)
                                 }}
@@ -5593,7 +5601,7 @@ export function BlockEditorDrawer({
                                             type="text"
                                             value={str('ctaHref')}
                                             onChange={(e) => set({ ctaHref: e.target.value })}
-                                            placeholder="/news"
+                                            placeholder={w === 'libraryNews' ? '/news?tag=library' : '/news'}
                                             className={inputCls}
                                         />
                                     </Field>

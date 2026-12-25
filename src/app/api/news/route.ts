@@ -7,9 +7,10 @@ export async function GET(req: Request) {
     const offset = Number(searchParams.get('offset') ?? 0)
     const year = searchParams.get('year') ? Number(searchParams.get('year')) : undefined
     const month = searchParams.get('month') ? Number(searchParams.get('month')) : undefined
+    const tag = searchParams.get('tag')?.trim() || undefined
 
     try {
-        const { items, total } = await getPayloadNewsList({ limit, offset, year, month })
+        const { items, total } = await getPayloadNewsList({ limit, offset, year, month, tag })
         return NextResponse.json({ news: items, total })
     } catch (error) {
         console.error(error)

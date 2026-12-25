@@ -40,6 +40,7 @@ export function NewsArchive({ archive }: NewsArchiveProps) {
     const searchParams = useSearchParams()
     const activeYear = searchParams.get('year') ? Number(searchParams.get('year')) : null
     const activeMonth = searchParams.get('month') ? Number(searchParams.get('month')) : null
+    const activeTag = searchParams.get('tag')?.trim() || null
 
     const years = groupByYear(archive)
     const [openYear, setOpenYear] = useState<number | null>(
@@ -66,6 +67,7 @@ export function NewsArchive({ archive }: NewsArchiveProps) {
 
     function navigate(year: number, month?: number) {
         const params = new URLSearchParams()
+        if (activeTag) params.set('tag', activeTag)
         params.set('year', String(year))
         if (month) params.set('month', String(month))
         router.push(`/news?${params.toString()}`)
@@ -79,7 +81,7 @@ export function NewsArchive({ archive }: NewsArchiveProps) {
 
             {(activeYear || activeMonth) && (
                 <button
-                    onClick={() => router.push('/news')}
+                    onClick={() => router.push(activeTag ? `/news?tag=${encodeURIComponent(activeTag)}` : '/news')}
                     className="w-full text-left px-2 py-1 text-sm text-blue-600 hover:underline"
                 >
                     ← Всі новини

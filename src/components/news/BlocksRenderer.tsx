@@ -1563,7 +1563,12 @@ function DynamicShowcaseBlock({
     const badgeText = block.badgeText ?? (isLibrary ? 'Бібліотека' : 'Події коледжу')
     const title = block.title ?? (isLibrary ? 'Новини бібліотеки' : 'Останні новини')
     const ctaLabel = block.ctaLabel ?? 'Всі новини'
-    const ctaHref = block.ctaHref ?? '/news'
+    const rawCtaHref = block.ctaHref?.trim()
+    const ctaHref = isLibrary
+        ? !rawCtaHref || rawCtaHref === '/news'
+            ? '/news?tag=library'
+            : rawCtaHref
+        : rawCtaHref || '/news'
 
     return (
         <section className={`${sectionBgClass(block.background ?? 'muted')} px-0 py-12 md:py-16`}>

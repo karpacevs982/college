@@ -178,6 +178,29 @@ function buildDateRangeFilter(year?: number, month?: number) {
     return null
 }
 
+function applyTagFilter(where: Where, tag?: string) {
+    const trimmedTag = tag?.trim()
+    if (!trimmedTag) return
+    const lower = trimmedTag.toLowerCase()
+    if (lower === 'library' || lower === 'бібліотека' || lower === 'библиотека') {
+        where['tags.tag'] = {
+            in: [
+                'library',
+                'Library',
+                'LIBRARY',
+                'бібліотека',
+                'Бібліотека',
+                'БІБЛІОТЕКА',
+                'библиотека',
+                'Библиотека',
+                'БИБЛИОТЕКА',
+            ],
+        }
+    } else {
+        where['tags.tag'] = { equals: trimmedTag }
+    }
+}
+
 export async function getPayloadNewsList(opts: {
     limit?: number
     offset?: number
@@ -190,27 +213,7 @@ export async function getPayloadNewsList(opts: {
     const where: Where = { _status: { equals: 'published' } }
     const dateFilter = buildDateRangeFilter(year, month)
     if (dateFilter) where.publishedAt = dateFilter
-    const trimmedTag = tag?.trim()
-    if (trimmedTag) {
-        const lower = trimmedTag.toLowerCase()
-        if (lower === 'library' || lower === 'бібліотека' || lower === 'библиотека') {
-            where['tags.tag'] = {
-                in: [
-                    'library',
-                    'Library',
-                    'LIBRARY',
-                    'бібліотека',
-                    'Бібліотека',
-                    'БІБЛІОТЕКА',
-                    'библиотека',
-                    'Библиотека',
-                    'БИБЛИОТЕКА',
-                ],
-            }
-        } else {
-            where['tags.tag'] = { equals: trimmedTag }
-        }
-    }
+    applyTagFilter(where, tag)
 
     const page = Math.floor(offset / limit) + 1
     const res = await payload.find({
@@ -227,11 +230,13 @@ export async function getPayloadNewsList(opts: {
     }
 }
 
-export async function getPayloadNewsArchive(): Promise<ArchiveMonth[]> {
+export async function getPayloadNewsArchive(tag?: string): Promise<ArchiveMonth[]> {
     const payload = await getPayload({ config })
+    const where: Where = { _status: { equals: 'published' } }
+    applyTagFilter(where, tag)
     const res = await payload.find({
         collection: 'news',
-        where: { _status: { equals: 'published' } },
+        where,
         limit: 10000,
         pagination: false,
         depth: 0,

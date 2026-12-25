@@ -738,7 +738,7 @@ export const BLOCK_TEMPLATES: BlockTemplate[] = [
             badgeText: 'Бібліотека',
             title: 'Новини бібліотеки',
             ctaLabel: 'Всі новини',
-            ctaHref: '/news',
+            ctaHref: '/news?tag=library',
             limit: 6,
         }),
     },
