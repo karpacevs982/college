@@ -4,6 +4,7 @@ import { Menu, Plane, X } from "lucide-react"
 
 import ThemeToggle from "../common/ThemeToggle/ThemeToggle"
 import NavItem from "../common/Header/NavItem"
+import { SiteSearch } from "../common/Header/SiteSearch"
 import { links as fallbackLinks } from "@/lib/navigation"
 import { useMobileMenu } from "@/hooks/useMobileMenu"
 import Image from "next/image"
@@ -60,7 +61,8 @@ const Header = ({
             <NavItem key={link.label} label={link.label} href={link.href} />
           ))}
         </nav>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <SiteSearch />
           <div className="hidden lg:block">
             <ThemeToggle />
           </div>
