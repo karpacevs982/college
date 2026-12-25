@@ -21,7 +21,9 @@ export async function GET(req: NextRequest) {
                   { title: { contains: q } },
                   { filename: { contains: q } },
                   { subcategory: { contains: q } },
-                  ...(/^\d+$/.test(q) ? ([{ id: { equals: Number(q) } }] as Where[]) : []),
+                  ...(/^\d+$/.test(q)
+                      ? ([{ id: { equals: Number(q) } }, { legacyId: { equals: Number(q) } }] as Where[])
+                      : []),
               ]
             : []
 

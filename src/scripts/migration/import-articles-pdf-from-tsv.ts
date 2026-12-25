@@ -117,8 +117,9 @@ async function main() {
 
             const stat = fs.statSync(filePath)
             const publishedAt = stat.mtime.toISOString()
-            const title = row.title?.trim() || `Документ ${oldId}`
-            const categoryValue = resolveDocumentCategory(title).value || 'bez_katehorii'
+            const rawTitle = row.title?.trim() || ''
+            const title = String(oldId)
+            const categoryValue = resolveDocumentCategory(rawTitle).value || 'bez_katehorii'
 
             if (!DRY_RUN) {
                 const data = fs.readFileSync(filePath)
