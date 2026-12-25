@@ -17,10 +17,13 @@ function PdfPageCanvas({
 }) {
     const canvasRef = useRef<HTMLCanvasElement>(null)
     const [rendering, setRendering] = useState(true)
+    const [renderError, setRenderError] = useState(false)
 
     useEffect(() => {
         let cancelled = false
         let renderTask: { cancel: () => void; promise: Promise<void> } | null = null
+        setRendering(true)
+        setRenderError(false)
 
         const renderPage = async () => {
             try {
@@ -57,6 +60,8 @@ function PdfPageCanvas({
                 if (!cancelled) {
                     const name = (err as { name?: string })?.name
                     if (name !== 'RenderingCancelledException') {
+                        console.error(`[PdfPageCanvas] page ${pageNumber} render failed:`, err)
+                        setRenderError(true)
                         setRendering(false)
                     }
                 }
@@ -80,6 +85,11 @@ function PdfPageCanvas({
             {rendering && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/70">
                     <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+                </div>
+            )}
+            {renderError && (
+                <div className="absolute inset-0 flex items-center justify-center bg-white/90 p-4 text-center text-xs text-slate-600">
+                    Не вдалося відобразити сторінку {pageNumber}. Скористайтеся кнопкою завантаження.
                 </div>
             )}
             <canvas ref={canvasRef} className="block max-w-none" />
@@ -132,9 +142,16 @@ export function PdfCanvasViewer({
         const loadPdf = async () => {
             try {
                 const pdfjs = await import('pdfjs-dist')
-                pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+                const origin = window.location.origin
+                pdfjs.GlobalWorkerOptions.workerSrc = `${origin}/pdf.worker.min.mjs`
 
-                const task = pdfjs.getDocument({ url })
+                const task = pdfjs.getDocument({
+                    url,
+                    wasmUrl: `${origin}/pdfjs/wasm/`,
+                    cMapUrl: `${origin}/pdfjs/cmaps/`,
+                    cMapPacked: true,
+                    standardFontDataUrl: `${origin}/pdfjs/standard_fonts/`,
+                })
                 loadingTask = task
                 const doc = await task.promise
                 if (cancelled) {
