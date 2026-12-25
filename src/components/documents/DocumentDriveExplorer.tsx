@@ -15,6 +15,8 @@ import {
     FolderOpen,
     FolderPlus,
     Loader2,
+    Maximize2,
+    Minimize2,
     Pencil,
     Plus,
     Presentation,
@@ -242,6 +244,7 @@ export function DocumentDriveExplorer({
     const [previewCache, setPreviewCache] = useState<Record<string, PreviewPayload>>({})
     const [loadingDocId, setLoadingDocId] = useState<string | null>(null)
     const [previewError, setPreviewError] = useState<string | null>(null)
+    const [isExpanded, setIsExpanded] = useState(false)
 
     // Стан для багаторівневого редагування у режимі конструктора
     const [newFolderOpen, setNewFolderOpen] = useState(false)
@@ -282,7 +285,10 @@ export function DocumentDriveExplorer({
     const activeDocId = activeFile ? extractDocumentId(activeFile.href) : null
 
     useEffect(() => {
-        if (!activeFile) return
+        if (!activeFile) {
+            setIsExpanded(false)
+            return
+        }
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') setActiveFile(null)
         }
@@ -936,50 +942,96 @@ export function DocumentDriveExplorer({
                 />
             )}
 
-            {/* Велике модальне вікно перегляду документа (тільки перегляд та завантаження) */}
+            {/* Модальне вікно перегляду документа (акуратний розмір із можливістю розгорнути) */}
             {activeFile && (
                 <div
-                    className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-2 backdrop-blur-sm sm:p-6"
+                    className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm sm:p-6"
                     onClick={(e) => {
                         e.stopPropagation()
                         if (e.target === e.currentTarget) setActiveFile(null)
                     }}
                 >
                     <div
-                        className="flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-background shadow-2xl"
+                        className={`flex w-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-background shadow-2xl transition-all duration-200 ${
+                            isExpanded
+                                ? 'h-[94vh] max-w-6xl'
+                                : 'h-[82vh] max-h-[860px] max-w-4xl'
+                        }`}
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="flex items-center justify-end gap-2 border-b border-slate-800 bg-slate-950 px-4 py-3 text-white sm:px-6">
-                            {(activePreview?.downloadUrl || activeDocId || activeFile.href) && (
-                                <a
-                                    href={
-                                        activePreview?.downloadUrl ||
-                                        (activeDocId
-                                            ? `/api/documents/${activeDocId}/download`
-                                            : activeFile.href)
-                                    }
-                                    download
-                                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500 sm:text-sm"
+                        <div className="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-950 px-4 py-3 text-white sm:px-5">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sky-300">
+                                    <FileText className="h-4 w-4" />
+                                </div>
+                                <div className="min-w-0">
+                                    <h3 className="truncate text-sm font-semibold text-white">
+                                        {activeFile.title}
+                                    </h3>
+                                    {activeFile.tag && (
+                                        <span className="inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-slate-300 uppercase">
+                                            {activeFile.tag}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                                {(activePreview?.inlineFileUrl || activeFile.href) && (
+                                    <a
+                                        href={activePreview?.inlineFileUrl || activeFile.href}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="hidden items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 sm:inline-flex"
+                                        title="Відкрити у новій вкладці"
+                                    >
+                                        <ExternalLink className="h-3.5 w-3.5" />
+                                        <span>Відкрити</span>
+                                    </a>
+                                )}
+                                {(activePreview?.downloadUrl || activeDocId || activeFile.href) && (
+                                    <a
+                                        href={
+                                            activePreview?.downloadUrl ||
+                                            (activeDocId
+                                                ? `/api/documents/${activeDocId}/download`
+                                                : activeFile.href)
+                                        }
+                                        download
+                                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-500 sm:px-3.5 sm:py-2"
+                                    >
+                                        <Download className="h-3.5 w-3.5" />
+                                        <span className="hidden sm:inline">Завантажити</span>
+                                    </a>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setIsExpanded((v) => !v)}
+                                    className="cursor-pointer rounded-xl border border-slate-700 bg-slate-900 p-2 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                                    title={isExpanded ? 'Згорнути вікно' : 'Розгорнути ширше'}
                                 >
-                                    <Download className="h-4 w-4" />
-                                    <span>Завантажити</span>
-                                </a>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => setActiveFile(null)}
-                                className="cursor-pointer rounded-xl border border-slate-700 bg-slate-900 p-2 text-slate-300 transition hover:bg-slate-800 hover:text-white"
-                                title="Закрити (Esc)"
-                            >
-                                <X className="h-5 w-5" />
-                            </button>
+                                    {isExpanded ? (
+                                        <Minimize2 className="h-4 w-4" />
+                                    ) : (
+                                        <Maximize2 className="h-4 w-4" />
+                                    )}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveFile(null)}
+                                    className="cursor-pointer rounded-xl border border-slate-700 bg-slate-900 p-2 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                                    title="Закрити (Esc)"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </div>
                         </div>
 
-                        <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30">
+                        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-100/80 dark:bg-slate-900/70">
                             {activeDocId ? (
                                 <div className="p-4 sm:p-6">
                                     {loadingDocId === activeDocId ? (
-                                        <div className="flex min-h-[50vh] items-center justify-center gap-2 text-sm text-muted-foreground">
+                                        <div className="flex min-h-[45vh] items-center justify-center gap-2 text-sm text-muted-foreground">
                                             <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
                                             <span>Завантаження документа...</span>
                                         </div>
@@ -1000,7 +1052,7 @@ export function DocumentDriveExplorer({
                                     <PdfCanvasViewer url={activeFile.href} downloadUrl={activeFile.href} />
                                 </div>
                             ) : (
-                                <div className="flex h-full min-h-[50vh] flex-col items-center justify-center p-8 text-center">
+                                <div className="flex h-full min-h-[45vh] flex-col items-center justify-center p-8 text-center">
                                     <a
                                         href={activeFile.href}
                                         target={activeFile.href.startsWith('http') ? '_blank' : undefined}

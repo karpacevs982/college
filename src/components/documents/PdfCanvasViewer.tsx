@@ -33,7 +33,7 @@ function PdfPageCanvas({
                 if (!ctx) return
 
                 const baseViewport = page.getViewport({ scale: 1 })
-                const fitWidth = Math.max(240, containerWidth - 8)
+                const fitWidth = Math.max(240, Math.min(containerWidth - 16, 760))
                 const cssScale = (fitWidth / baseViewport.width) * zoom
                 const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
@@ -76,7 +76,7 @@ function PdfPageCanvas({
     }, [pdfDoc, pageNumber, containerWidth, zoom])
 
     return (
-        <div className="relative flex justify-center overflow-x-auto rounded-xl border border-border/70 bg-white shadow-sm">
+        <div className="mx-auto w-fit max-w-full overflow-x-auto rounded-lg border border-border/60 bg-white shadow-md relative">
             {rendering && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/70">
                     <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
@@ -192,23 +192,28 @@ export function PdfCanvasViewer({
 
             {!loading && !error && pdfDoc && numPages > 0 && (
                 <>
-                    <div className="sticky top-2 z-10 flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-card/95 px-3 py-2 text-xs shadow-sm backdrop-blur">
+                    <div className="sticky top-2 z-10 mx-auto flex max-w-[760px] items-center justify-between gap-2 rounded-xl border border-border/70 bg-card/95 px-3 py-2 text-xs shadow-sm backdrop-blur">
                         <span className="font-medium text-muted-foreground">
                             Сторінок: {numPages}
                         </span>
                         <div className="flex items-center gap-1.5">
                             <button
                                 type="button"
-                                disabled={zoom <= 0.75}
-                                onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.25).toFixed(2))))}
+                                disabled={zoom <= 0.5}
+                                onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
                                 className="cursor-pointer rounded-lg border border-border p-1.5 text-foreground transition hover:bg-muted disabled:opacity-40"
                                 title="Зменшити"
                             >
                                 <ZoomOut className="h-3.5 w-3.5" />
                             </button>
-                            <span className="min-w-[44px] text-center font-semibold">
+                            <button
+                                type="button"
+                                onClick={() => setZoom(1)}
+                                className="min-w-[46px] cursor-pointer rounded-md px-1 py-0.5 text-center font-semibold transition hover:bg-muted"
+                                title="Скинути масштаб до 100%"
+                            >
                                 {Math.round(zoom * 100)}%
-                            </span>
+                            </button>
                             <button
                                 type="button"
                                 disabled={zoom >= 2}
@@ -221,7 +226,7 @@ export function PdfCanvasViewer({
                         </div>
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="space-y-5">
                         {Array.from({ length: visiblePages }).map((_, idx) => (
                             <PdfPageCanvas
                                 key={idx + 1}
@@ -234,7 +239,7 @@ export function PdfCanvasViewer({
                     </div>
 
                     {numPages > visiblePages && (
-                        <div className="rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
+                        <div className="mx-auto max-w-[760px] rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
                             Показано перші {visiblePages} з {numPages} сторінок. Скористайтеся кнопкою завантаження для повного перегляду.
                         </div>
                     )}
