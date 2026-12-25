@@ -84,7 +84,7 @@ async function buildSearchIndex(): Promise<IndexedEntry[]> {
         payload
             .find({
                 collection: 'documents',
-                limit: 2000,
+                limit: 10000,
                 pagination: false,
                 depth: 0,
             })
