@@ -38,6 +38,7 @@ export type PageDynamicData = {
     courses?: CourseCardData[]
     latestNews?: Awaited<ReturnType<typeof getPayloadNewsList>>['items']
     libraryNews?: Awaited<ReturnType<typeof getPayloadNewsList>>['items']
+    untaggedNews?: Awaited<ReturnType<typeof getPayloadNewsList>>['items']
 }
 
 export type PageData = {
@@ -134,6 +135,14 @@ export async function getPageBySlug(
             return Math.max(acc, lim)
         }, 0)
 
+        const untaggedNewsBlocks = content.filter(
+            (b) => b.blockType === 'dynamicShowcase' && b.widget === 'untaggedNews',
+        )
+        const maxUntaggedNewsLimit = untaggedNewsBlocks.reduce((acc, b) => {
+            const lim = typeof b.limit === 'number' && b.limit > 0 ? b.limit : 6
+            return Math.max(acc, lim)
+        }, 0)
+
         const dynamicData: PageDynamicData = {}
 
         await Promise.all([
@@ -158,6 +167,15 @@ export async function getPageBySlug(
                       tag: 'library',
                   }).then((r) => {
                       dynamicData.libraryNews = r.items
+                  })
+                : Promise.resolve(),
+            maxUntaggedNewsLimit > 0
+                ? getPayloadNewsList({
+                      limit: maxUntaggedNewsLimit,
+                      offset: 0,
+                      untagged: true,
+                  }).then((r) => {
+                      dynamicData.untaggedNews = r.items
                   })
                 : Promise.resolve(),
         ])

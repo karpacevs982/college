@@ -189,9 +189,25 @@ function buildDateRangeFilter(year?: number, month?: number) {
     return null
 }
 
+export function isUntaggedNewsTag(tag?: string): boolean {
+    const lower = tag?.trim().toLowerCase()
+    return lower === 'untagged' || lower === '__untagged__' || lower === 'no-tags'
+}
+
+function docHasNoTags(doc: Record<string, unknown>): boolean {
+    if (!Array.isArray(doc.tags) || doc.tags.length === 0) return true
+    return !doc.tags.some(
+        (t) =>
+            t &&
+            typeof t === 'object' &&
+            typeof (t as { tag?: unknown }).tag === 'string' &&
+            (t as { tag: string }).tag.trim().length > 0,
+    )
+}
+
 function applyTagFilter(where: Where, tag?: string) {
     const trimmedTag = tag?.trim()
-    if (!trimmedTag) return
+    if (!trimmedTag || isUntaggedNewsTag(trimmedTag)) return
     const lower = trimmedTag.toLowerCase()
     if (lower === 'library' || lower === 'бібліотека' || lower === 'библиотека') {
         where['tags.tag'] = {
@@ -218,12 +234,53 @@ export async function getPayloadNewsList(opts: {
     year?: number
     month?: number
     tag?: string
+    untagged?: boolean
 }): Promise<{ items: NewsCardItem[]; total: number }> {
-    const { limit = 10, offset = 0, year, month, tag } = opts
+    const { limit = 10, offset = 0, year, month, tag, untagged = false } = opts
     const payload = await getPayload({ config })
     const where: Where = { _status: { equals: 'published' } }
     const dateFilter = buildDateRangeFilter(year, month)
     if (dateFilter) where.publishedAt = dateFilter
+
+    if (untagged || isUntaggedNewsTag(tag)) {
+        const allRes = await payload.find({
+            collection: 'news',
+            where,
+            sort: '-publishedAt',
+            limit: 10000,
+            pagination: false,
+            depth: 0,
+        })
+        const untaggedIds = allRes.docs
+            .filter((d) => docHasNoTags(d as unknown as Record<string, unknown>))
+            .map((d) => (d as unknown as { id: number | string }).id)
+
+        const total = untaggedIds.length
+        const pageIds = untaggedIds.slice(offset, offset + limit)
+        if (pageIds.length === 0) {
+            return { items: [], total }
+        }
+
+        const hydrated = await payload.find({
+            collection: 'news',
+            where: { id: { in: pageIds } },
+            limit: pageIds.length,
+            pagination: false,
+            depth: 1,
+        })
+        const byId = new Map<string, Record<string, unknown>>()
+        for (const doc of hydrated.docs) {
+            const rec = doc as unknown as Record<string, unknown>
+            byId.set(String(rec.id), rec)
+        }
+        const items = pageIds
+            .map((id) => byId.get(String(id)))
+            .filter((d): d is Record<string, unknown> => Boolean(d))
+            .map((d) => payloadDocToCardItem(d))
+
+        return { items, total }
+    }
+
     applyTagFilter(where, tag)
 
     const page = Math.floor(offset / limit) + 1
@@ -244,6 +301,7 @@ export async function getPayloadNewsList(opts: {
 export async function getPayloadNewsArchive(tag?: string): Promise<ArchiveMonth[]> {
     const payload = await getPayload({ config })
     const where: Where = { _status: { equals: 'published' } }
+    const filterUntagged = isUntaggedNewsTag(tag)
     applyTagFilter(where, tag)
     const res = await payload.find({
         collection: 'news',
@@ -254,7 +312,9 @@ export async function getPayloadNewsArchive(tag?: string): Promise<ArchiveMonth[
     })
     const counts = new Map<string, ArchiveMonth>()
     for (const doc of res.docs) {
-        const iso = (doc as Record<string, unknown>).publishedAt
+        const rec = doc as unknown as Record<string, unknown>
+        if (filterUntagged && !docHasNoTags(rec)) continue
+        const iso = rec.publishedAt
         if (typeof iso !== 'string') continue
         const d = new Date(iso)
         if (Number.isNaN(d.getTime())) continue

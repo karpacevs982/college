@@ -238,7 +238,7 @@ type Block =
       }
     | {
           blockType: 'dynamicShowcase'
-          widget: 'courses' | 'latestNews' | 'libraryNews'
+          widget: 'courses' | 'latestNews' | 'libraryNews' | 'untaggedNews'
           background?: 'default' | 'muted' | 'transparent'
           badgeText?: string
           title?: string
@@ -1563,24 +1563,35 @@ function DynamicShowcaseBlock({
     }
 
     const isLibrary = block.widget === 'libraryNews'
+    const isUntagged = block.widget === 'untaggedNews'
     const limit =
         typeof block.limit === 'number' && block.limit > 0
             ? block.limit
-            : isLibrary
+            : isLibrary || isUntagged
               ? 6
               : 4
     const news = (
-        isLibrary ? (dynamicData?.libraryNews ?? []) : (dynamicData?.latestNews ?? [])
+        isLibrary
+            ? (dynamicData?.libraryNews ?? [])
+            : isUntagged
+              ? (dynamicData?.untaggedNews ?? [])
+              : (dynamicData?.latestNews ?? [])
     ).slice(0, limit)
     const badgeText = block.badgeText ?? (isLibrary ? 'Бібліотека' : 'Події коледжу')
-    const title = block.title ?? (isLibrary ? 'Новини бібліотеки' : 'Останні новини')
+    const title =
+        block.title ??
+        (isLibrary ? 'Новини бібліотеки' : isUntagged ? 'Новини без тегів' : 'Останні новини')
     const ctaLabel = block.ctaLabel ?? 'Всі новини'
     const rawCtaHref = block.ctaHref?.trim()
     const ctaHref = isLibrary
         ? !rawCtaHref || rawCtaHref === '/news'
             ? '/news?tag=library'
             : rawCtaHref
-        : rawCtaHref || '/news'
+        : isUntagged
+          ? !rawCtaHref || rawCtaHref === '/news'
+              ? '/news?tag=untagged'
+              : rawCtaHref
+          : rawCtaHref || '/news'
 
     return (
         <section className={`${sectionBgClass(block.background ?? 'muted')} px-0 py-12 md:py-16`}>
@@ -1612,7 +1623,9 @@ function DynamicShowcaseBlock({
                     <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-10 text-center text-sm text-muted-foreground">
                         {isLibrary
                             ? 'Поки що немає новин із тегом «library».'
-                            : "Новини з'являться найближчим часом."}
+                            : isUntagged
+                              ? 'Поки що немає новин без тегів.'
+                              : "Новини з'являться найближчим часом."}
                     </div>
                 )}
             </div>

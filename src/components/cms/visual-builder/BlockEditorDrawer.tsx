@@ -5520,7 +5520,8 @@ export function BlockEditorDrawer({
 
             case 'dynamicShowcase': {
                 const w = str('widget') || 'courses'
-                const isNewsWidget = w === 'latestNews' || w === 'libraryNews'
+                const isNewsWidget =
+                    w === 'latestNews' || w === 'libraryNews' || w === 'untaggedNews'
                 return (
                     <div className="space-y-4">
                         <Field label="Тип вітрини">
@@ -5529,21 +5530,45 @@ export function BlockEditorDrawer({
                                 onChange={(e) => {
                                     const nextWidget = e.target.value
                                     const patch: Record<string, unknown> = { widget: nextWidget }
+                                    const curTitle = str('title').trim()
+                                    const curBadge = str('badgeText').trim()
+                                    const curHref = str('ctaHref').trim()
                                     if (nextWidget === 'libraryNews') {
-                                        const curTitle = str('title').trim()
-                                        if (!curTitle || curTitle === 'Останні новини') {
+                                        if (
+                                            !curTitle ||
+                                            curTitle === 'Останні новини' ||
+                                            curTitle === 'Новини без тегів'
+                                        ) {
                                             patch.title = 'Новини бібліотеки'
                                         }
-                                        const curBadge = str('badgeText').trim()
                                         if (!curBadge || curBadge === 'Події коледжу') {
                                             patch.badgeText = 'Бібліотека'
                                         }
-                                        const curHref = str('ctaHref').trim()
-                                        if (!curHref || curHref === '/news') {
+                                        if (!curHref || curHref === '/news' || curHref === '/news?tag=untagged') {
                                             patch.ctaHref = '/news?tag=library'
                                         }
+                                    } else if (nextWidget === 'untaggedNews') {
+                                        if (
+                                            !curTitle ||
+                                            curTitle === 'Останні новини' ||
+                                            curTitle === 'Новини бібліотеки'
+                                        ) {
+                                            patch.title = 'Новини без тегів'
+                                        }
+                                        if (!curBadge || curBadge === 'Бібліотека') {
+                                            patch.badgeText = 'Події коледжу'
+                                        }
+                                        if (!curHref || curHref === '/news' || curHref === '/news?tag=library') {
+                                            patch.ctaHref = '/news?tag=untagged'
+                                        }
                                     } else if (nextWidget === 'latestNews') {
-                                        if (str('ctaHref').trim() === '/news?tag=library') {
+                                        if (curTitle === 'Новини бібліотеки' || curTitle === 'Новини без тегів') {
+                                            patch.title = 'Останні новини'
+                                        }
+                                        if (curBadge === 'Бібліотека') {
+                                            patch.badgeText = 'Події коледжу'
+                                        }
+                                        if (curHref === '/news?tag=library' || curHref === '/news?tag=untagged') {
                                             patch.ctaHref = '/news'
                                         }
                                     }
@@ -5554,6 +5579,7 @@ export function BlockEditorDrawer({
                                 <option value="courses">Каталог спеціальностей та курсів</option>
                                 <option value="latestNews">Останні новини коледжу</option>
                                 <option value="libraryNews">Новини бібліотеки (тег «library»)</option>
+                                <option value="untaggedNews">Новини без тегів</option>
                             </select>
                         </Field>
                         {isNewsWidget && (
@@ -5572,7 +5598,13 @@ export function BlockEditorDrawer({
                                         type="text"
                                         value={str('title')}
                                         onChange={(e) => set({ title: e.target.value })}
-                                        placeholder={w === 'libraryNews' ? 'Новини бібліотеки' : 'Останні новини'}
+                                        placeholder={
+                                            w === 'libraryNews'
+                                                ? 'Новини бібліотеки'
+                                                : w === 'untaggedNews'
+                                                  ? 'Новини без тегів'
+                                                  : 'Останні новини'
+                                        }
                                         className={inputCls}
                                     />
                                 </Field>
@@ -5581,7 +5613,13 @@ export function BlockEditorDrawer({
                                         type="number"
                                         min={1}
                                         max={12}
-                                        value={typeof block.limit === 'number' ? block.limit : w === 'libraryNews' ? 6 : 4}
+                                        value={
+                                            typeof block.limit === 'number'
+                                                ? block.limit
+                                                : w === 'libraryNews' || w === 'untaggedNews'
+                                                  ? 6
+                                                  : 4
+                                        }
                                         onChange={(e) => set({ limit: Number(e.target.value) || 4 })}
                                         className={inputCls}
                                     />
@@ -5601,7 +5639,13 @@ export function BlockEditorDrawer({
                                             type="text"
                                             value={str('ctaHref')}
                                             onChange={(e) => set({ ctaHref: e.target.value })}
-                                            placeholder={w === 'libraryNews' ? '/news?tag=library' : '/news'}
+                                            placeholder={
+                                                w === 'libraryNews'
+                                                    ? '/news?tag=library'
+                                                    : w === 'untaggedNews'
+                                                      ? '/news?tag=untagged'
+                                                      : '/news'
+                                            }
                                             className={inputCls}
                                         />
                                     </Field>

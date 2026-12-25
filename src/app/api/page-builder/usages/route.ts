@@ -103,6 +103,7 @@ export async function GET(req: NextRequest) {
         const patterns: string[] = []
         let docFilename: string | undefined
         let hasLibraryTag = false
+        let hasNoTags = false
         let newsStatus: string | undefined
 
         if (type === 'document') {
@@ -152,6 +153,7 @@ export async function GET(req: NextRequest) {
             hasLibraryTag =
                 Boolean(newsDoc.duplicateToLibrary) ||
                 rawTags.some((t) => /^(library|бібліотека|библиотека)$/i.test(String(t?.tag ?? '').trim()))
+            hasNoTags = !rawTags.some((t) => String(t?.tag ?? '').trim().length > 0)
             newsStatus = typeof newsDoc._status === 'string' ? newsDoc._status : undefined
         }
 
@@ -486,6 +488,17 @@ export async function GET(req: NextRequest) {
                                 pageTitle,
                                 bTitle || 'Новини бібліотеки',
                                 'Автопідтягування (тег «library»)',
+                            ],
+                            openUrl: pageHref,
+                            editUrl,
+                        })
+                    } else if (b.widget === 'untaggedNews' && hasNoTags && newsStatus === 'published') {
+                        pushUsage({
+                            sourceType: 'page',
+                            path: [
+                                pageTitle,
+                                bTitle || 'Новини без тегів',
+                                'Автопідтягування (без тегів)',
                             ],
                             openUrl: pageHref,
                             editUrl,

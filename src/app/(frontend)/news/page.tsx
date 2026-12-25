@@ -4,6 +4,7 @@ import {
     getPayloadNewsList,
     getPayloadNewsArchive,
     getPayloadAllEditableNews,
+    isUntaggedNewsTag,
 } from "@/lib/payload-news"
 import { NewsFeed } from "@/components/common/NewsFeed/NewsFeed"
 import { NewsArchive } from "@/components/common/NewsArchive/NewsArchive"
@@ -37,11 +38,14 @@ export default async function NewsPage({ searchParams }: Props) {
     ])
 
     const isLibraryTag = Boolean(tag && /^(library|бібліотека|библиотека)$/i.test(tag))
+    const isUntagged = isUntaggedNewsTag(tag)
     const baseTitle = isLibraryTag
         ? 'Новини бібліотеки'
-        : tag
-            ? `Новини: ${tag}`
-            : 'Новини'
+        : isUntagged
+            ? 'Новини без тегів'
+            : tag
+                ? `Новини: ${tag}`
+                : 'Новини'
 
     const pageTitle = year && month
         ? `${baseTitle} — ${MONTH_NAMES[month - 1]} ${year}`

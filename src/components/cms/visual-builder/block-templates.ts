@@ -743,6 +743,23 @@ export const BLOCK_TEMPLATES: BlockTemplate[] = [
         }),
     },
     {
+        blockType: 'dynamicShowcase',
+        label: 'Новини без тегів',
+        description: 'Автоматично відображає новини, у яких не вказано жодного тегу',
+        icon: 'Newspaper',
+        category: 'dynamic',
+        createDefault: () => ({
+            blockType: 'dynamicShowcase',
+            widget: 'untaggedNews',
+            background: 'muted',
+            badgeText: 'Події коледжу',
+            title: 'Новини без тегів',
+            ctaLabel: 'Всі новини',
+            ctaHref: '/news?tag=untagged',
+            limit: 6,
+        }),
+    },
+    {
         blockType: 'testimonials',
         label: 'Відгуки випускників',
         description: 'Картки з історіями успіху студентів та випускників',
