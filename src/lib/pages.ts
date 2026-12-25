@@ -155,7 +155,7 @@ export async function getPageBySlug(
                 ? getPayloadNewsList({
                       limit: maxLibraryNewsLimit,
                       offset: 0,
-                      tag: 'бібліотека',
+                      tag: 'library',
                   }).then((r) => {
                       dynamicData.libraryNews = r.items
                   })

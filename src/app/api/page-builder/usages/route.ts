@@ -151,7 +151,7 @@ export async function GET(req: NextRequest) {
                 : []
             hasLibraryTag =
                 Boolean(newsDoc.duplicateToLibrary) ||
-                rawTags.some((t) => /^(бібліотека|библиотека)$/i.test(String(t?.tag ?? '').trim()))
+                rawTags.some((t) => /^(library|бібліотека|библиотека)$/i.test(String(t?.tag ?? '').trim()))
             newsStatus = typeof newsDoc._status === 'string' ? newsDoc._status : undefined
         }
 
@@ -485,7 +485,7 @@ export async function GET(req: NextRequest) {
                             path: [
                                 pageTitle,
                                 bTitle || 'Новини бібліотеки',
-                                'Автопідтягування (тег «бібліотека»)',
+                                'Автопідтягування (тег «library»)',
                             ],
                             openUrl: pageHref,
                             editUrl,

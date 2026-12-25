@@ -1594,7 +1594,7 @@ function DynamicShowcaseBlock({
                 ) : (
                     <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-10 text-center text-sm text-muted-foreground">
                         {isLibrary
-                            ? 'Поки що немає новин із тегом «бібліотека».'
+                            ? 'Поки що немає новин із тегом «library».'
                             : "Новини з'являться найближчим часом."}
                     </div>
                 )}

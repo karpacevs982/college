@@ -21,7 +21,7 @@ export const DynamicShowcase: Block = {
                     options: [
                         { label: 'Каталог спеціальностей та освітніх програм', value: 'courses' },
                         { label: 'Стрічка останніх новин коледжу', value: 'latestNews' },
-                        { label: 'Новини бібліотеки (тег «бібліотека»)', value: 'libraryNews' },
+                        { label: 'Новини бібліотеки (тег «library»)', value: 'libraryNews' },
                     ],
                 },
                 {

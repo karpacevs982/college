@@ -5545,7 +5545,7 @@ export function BlockEditorDrawer({
                             >
                                 <option value="courses">Каталог спеціальностей та курсів</option>
                                 <option value="latestNews">Останні новини коледжу</option>
-                                <option value="libraryNews">Новини бібліотеки (тег «бібліотека»)</option>
+                                <option value="libraryNews">Новини бібліотеки (тег «library»)</option>
                             </select>
                         </Field>
                         {isNewsWidget && (

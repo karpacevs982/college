@@ -193,9 +193,12 @@ export async function getPayloadNewsList(opts: {
     const trimmedTag = tag?.trim()
     if (trimmedTag) {
         const lower = trimmedTag.toLowerCase()
-        if (lower === 'бібліотека' || lower === 'библиотека') {
+        if (lower === 'library' || lower === 'бібліотека' || lower === 'библиотека') {
             where['tags.tag'] = {
                 in: [
+                    'library',
+                    'Library',
+                    'LIBRARY',
                     'бібліотека',
                     'Бібліотека',
                     'БІБЛІОТЕКА',

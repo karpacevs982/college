@@ -748,7 +748,7 @@ export function NewsVisualEditor({
                         </div>
 
                         {(() => {
-                            const isLibTag = (t: string) => /^(бібліотека|библиотека)$/i.test(t.trim())
+                            const isLibTag = (t: string) => /^(library|бібліотека|библиотека)$/i.test(t.trim())
                             const parsedTags = tagsInput
                                 .split(',')
                                 .map((t) => t.trim())
@@ -756,7 +756,7 @@ export function NewsVisualEditor({
                             const hasLibTag = parsedTags.some(isLibTag)
                             const toggleLibraryTag = (checked: boolean) => {
                                 const rest = parsedTags.filter((t) => !isLibTag(t))
-                                const next = checked ? [...rest, 'бібліотека'] : rest
+                                const next = checked ? [...rest, 'library'] : rest
                                 setTagsInput(next.join(', '))
                             }
                             return (
@@ -778,7 +778,7 @@ export function NewsVisualEditor({
                                         </div>
                                     </div>
                                     <span className="shrink-0 rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-sky-300">
-                                        тег: бібліотека
+                                        тег: library
                                     </span>
                                 </label>
                             )

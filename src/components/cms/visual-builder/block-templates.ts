@@ -728,7 +728,7 @@ export const BLOCK_TEMPLATES: BlockTemplate[] = [
     {
         blockType: 'dynamicShowcase',
         label: 'Новини бібліотеки',
-        description: 'Автоматично відображає новини з тегом «бібліотека»',
+        description: 'Автоматично відображає новини з тегом «library»',
         icon: 'BookOpen',
         category: 'dynamic',
         createDefault: () => ({

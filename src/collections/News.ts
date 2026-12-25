@@ -78,7 +78,7 @@ export const News: CollectionConfig = {
         beforeChange: [
             ({ data, originalDoc }) => {
                 if (!data || typeof data !== 'object') return data
-                const isLibTag = (t: string) => /^(бібліотека|библиотека)$/i.test(t.trim())
+                const isLibTag = (t: string) => /^(library|бібліотека|библиотека)$/i.test(t.trim())
                 const rawTags = Array.isArray(data.tags)
                     ? (data.tags as Array<{ tag?: string | null }>)
                     : []
@@ -89,7 +89,7 @@ export const News: CollectionConfig = {
 
                 if (data.duplicateToLibrary === true) {
                     if (!hasLib) {
-                        data.tags = [...rawTags, { tag: 'бібліотека' }]
+                        data.tags = [...rawTags, { tag: 'library' }]
                     }
                 } else if (data.duplicateToLibrary === false && prevChecked) {
                     data.tags = rawTags.filter((item) => !isLibTag(String(item?.tag ?? '')))
@@ -184,7 +184,7 @@ export const News: CollectionConfig = {
             label: 'Дублювати в «Новини бібліотеки»',
             admin: {
                 description:
-                    'При збереженні автоматично додається тег «бібліотека» — новина з’явиться і в загальній стрічці, і в блоці «Новини бібліотеки».',
+                    'При збереженні автоматично додається тег «library» — новина з’явиться і в загальній стрічці, і в блоці «Новини бібліотеки».',
             },
         },
         {

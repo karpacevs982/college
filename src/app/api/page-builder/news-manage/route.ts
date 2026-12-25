@@ -266,7 +266,7 @@ export async function POST(req: NextRequest) {
                 slug,
                 excerpt: String(body.excerpt ?? '').trim(),
                 tags,
-                duplicateToLibrary: tags.some((t) => /^(бібліотека|библиотека)$/i.test(t.tag)),
+                duplicateToLibrary: tags.some((t) => /^(library|бібліотека|библиотека)$/i.test(t.tag)),
                 publishedAt: body.publishedAt ? String(body.publishedAt) : new Date().toISOString(),
                 ...(coverId && Number.isFinite(coverId) ? { coverImage: coverId } : {}),
                 content: sanitizeContentBlocks(body.content, [
@@ -337,7 +337,7 @@ export async function PUT(req: NextRequest) {
                 slug,
                 excerpt: String(body.excerpt ?? '').trim(),
                 tags,
-                duplicateToLibrary: tags.some((t) => /^(бібліотека|библиотека)$/i.test(t.tag)),
+                duplicateToLibrary: tags.some((t) => /^(library|бібліотека|библиотека)$/i.test(t.tag)),
                 publishedAt: body.publishedAt ? String(body.publishedAt) : new Date().toISOString(),
                 coverImage: coverId && Number.isFinite(coverId) ? coverId : null,
                 content: sanitizeContentBlocks(body.content, [
