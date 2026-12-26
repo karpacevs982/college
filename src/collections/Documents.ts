@@ -2,6 +2,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import type { CollectionConfig } from 'payload'
 import { getDocumentCategoryOptions } from '../lib/document-categories'
+import { archiveExistingDocumentFile } from '../lib/document-archive'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -13,6 +14,35 @@ export const Documents: CollectionConfig = {
     },
     access: {
         read: () => true,
+    },
+    hooks: {
+        beforeOperation: [
+            async ({ args, operation, req }) => {
+                if (operation !== 'update') return args
+                const incomingFile = req?.file || (args as { file?: unknown }).file
+                if (!incomingFile) return args
+
+                const docId = (args as { id?: number | string }).id
+                if (docId == null) return args
+
+                try {
+                    const existing = (await req.payload.findByID({
+                        collection: 'documents',
+                        id: docId,
+                        depth: 0,
+                        overrideAccess: true,
+                    })) as unknown as { filename?: string | null } | null
+
+                    if (existing?.filename) {
+                        await archiveExistingDocumentFile(docId, existing.filename)
+                    }
+                } catch (err) {
+                    console.error('[Documents.beforeOperation] failed to archive previous file:', err)
+                }
+
+                return args
+            },
+        ],
     },
     admin: {
         useAsTitle: 'title',
@@ -80,6 +110,15 @@ export const Documents: CollectionConfig = {
             admin: {
                 components: {
                     Field: '@/components/cms/AdminUsageField#AdminUsageField',
+                },
+            },
+        },
+        {
+            name: 'archiveVersions',
+            type: 'ui',
+            admin: {
+                components: {
+                    Field: '@/components/cms/AdminDocumentArchiveField#AdminDocumentArchiveField',
                 },
             },
         },
